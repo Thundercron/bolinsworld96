@@ -1,431 +1,1352 @@
 <!DOCTYPE html>
-<html lang="en" class="dark scroll-smooth">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BOLINSWORLD96 // 3D Scroll Experience</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            obsidian: '#040406',
-            surface: '#0a0a0f',
-            borderDark: '#1e1e28',
-            neonRed: '#ff0055',
-            neonCyan: '#00f2ff',
-            neonPurple: '#9d00ff',
-          }
-        }
-      }
-    }
-  </script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet" />
   <style>
-    * { box-sizing: border-box; }
-    html, body {
-      background-color: #040406;
-      color: #f4f4f5;
-      font-family: 'Inter', sans-serif;
-      overflow-x: hidden;
-      min-height: 100vh;
+    :root {
+      --bg: #000000;
+      --ink: #FFFFFF;
+      --muted: #7A7A7A;
+      --muted-soft: rgba(255, 255, 255, 0.45);
+      --hairline: rgba(255, 255, 255, 0.14);
+      --hairline-strong: rgba(255, 255, 255, 0.34);
+      --red: #E0313F;
+      --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     }
 
-    ::-webkit-scrollbar { width: 5px; }
-    ::-webkit-scrollbar-track { background: #040406; }
-    ::-webkit-scrollbar-thumb { background: #272732; border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #00f2ff; }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
 
-    /* Fixed 3D WebGL Background */
-    #webgl-canvas {
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg);
+      color: var(--ink);
+      overflow-x: clip;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-display);
+      font-weight: 300;
+      line-height: 1.6;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    ::selection {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    :focus-visible {
+      outline: 1px solid var(--ink);
+      outline-offset: 4px;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #000000; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.24); }
+    ::-webkit-scrollbar-thumb:hover { background: #FFFFFF; }
+
+    /* ============================================================
+       FIXED FULL-VIEWPORT MONOCHROME PARTICLE CANVAS
+       ============================================================ */
+    #particle-canvas {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
       z-index: 0;
       pointer-events: none;
+      display: block;
     }
 
-    /* Subtle CRT Scanline Vignette */
-    .scanline-vignette {
+    /* Subtle edge vignette to ensure crisp text readability without hiding particles */
+    .field-vignette {
       position: fixed;
       inset: 0;
       z-index: 1;
       pointer-events: none;
-      background:
-        repeating-linear-gradient(
-          to bottom,
-          rgba(255,255,255,0) 0px,
-          rgba(255,255,255,0) 2px,
-          rgba(0,0,0,0.22) 3px,
-          rgba(0,0,0,0.22) 4px
-        ),
-        radial-gradient(circle at center, transparent 45%, rgba(4,4,6,0.78) 100%);
+      background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 42%, rgba(0, 0, 0, 0.58) 100%);
     }
 
-    /* RGB Split Kinetic Display Title */
-    .hero-title {
+    /* ============================================================
+       MINIMAL TOP HUD & MENU OVERLAY
+       ============================================================ */
+    .hud-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: clamp(16px, 2.4vw, 28px) clamp(16px, 3vw, 44px);
+      pointer-events: none;
+    }
+
+    .hud-header > * {
+      pointer-events: auto;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--ink);
+      transition: opacity 0.2s ease;
+    }
+
+    .brand-mark:hover {
+      opacity: 0.72;
+    }
+
+    .live-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--red);
+      flex-shrink: 0;
+      animation: dotPulse 2.1s ease-in-out infinite;
+    }
+
+    @keyframes dotPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.32; }
+    }
+
+    .menu-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--ink);
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      background: rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .menu-pill:hover,
+    .menu-pill[aria-expanded="true"] {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+
+    /* Quiet Bottom Scroll Coordinate */
+    .hud-coord {
+      position: fixed;
+      right: clamp(16px, 3vw, 44px);
+      bottom: clamp(14px, 2.2vw, 24px);
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    #hud-scene { color: var(--ink); }
+    .coord-sep { opacity: 0.4; }
+    #hud-pct { min-width: 28px; text-align: right; }
+
+    /* Minimal Top Hairline Progress */
+    .scroll-line {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      z-index: 51;
+      pointer-events: none;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    #top-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--ink);
+    }
+
+    /* Fullscreen Monochrome Menu Overlay */
+    #menu-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 48;
+      display: none;
+      background: rgba(0, 0, 0, 0.94);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: clamp(92px, 12vh, 130px) clamp(20px, 5vw, 72px) 48px;
+      overflow-y: auto;
+    }
+
+    #menu-overlay.is-open {
+      display: flex;
+      align-items: center;
+    }
+
+    .menu-grid {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 48px;
+    }
+
+    @media (min-width: 860px) {
+      .menu-grid {
+        grid-template-columns: 1.15fr 0.85fr;
+        align-items: end;
+        gap: 64px;
+      }
+    }
+
+    .menu-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .menu-nav-link {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 18px;
+      font-family: var(--font-display);
+      font-weight: 300;
+      font-size: clamp(2rem, 5.2vw, 4.2rem);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1.12;
+      color: var(--muted);
+      transition: color 0.2s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      width: fit-content;
+    }
+
+    .menu-nav-link span {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: var(--muted);
+    }
+
+    .menu-nav-link:hover,
+    .menu-nav-link.is-active {
+      color: var(--ink);
+      transform: translateX(10px);
+    }
+
+    .menu-nav-link.is-active span {
+      color: var(--red);
+    }
+
+    .menu-index {
+      border-top: 1px solid var(--hairline);
+      padding-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .menu-index-label {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .spec-row-link {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink);
+      transition: opacity 0.2s ease;
+    }
+
+    .spec-row-link:hover {
+      opacity: 0.65;
+    }
+
+    .spec-row-link em {
+      font-style: normal;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .menu-telemetry {
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* ============================================================
+       MAIN CONTENT — STAGGERED EDITORIAL BEATS
+       ============================================================ */
+    main {
       position: relative;
-      display: inline-block;
-      text-shadow: -3px 0 rgba(255,0,85,0.65), 3px 0 rgba(0,242,255,0.65);
-      animation: titleChroma 5.5s infinite steps(1, end);
-    }
-    @keyframes titleChroma {
-      0%, 88%, 100% { text-shadow: -2px 0 rgba(255,0,85,0.45), 2px 0 rgba(0,242,255,0.45); transform: translate(0); }
-      90% { text-shadow: -6px 0 rgba(255,0,85,0.9), 6px 0 rgba(0,242,255,0.9); transform: translate(-2px, 1px); }
-      93% { text-shadow: 5px 0 rgba(157,0,255,0.9), -5px 0 rgba(0,242,255,0.85); transform: translate(2px, -1px); }
-      96% { text-shadow: -3px 2px rgba(0,242,255,0.7), 3px -2px rgba(255,0,85,0.7); transform: translate(0); }
+      z-index: 2;
+      width: 100%;
     }
 
-    /* Frosted Matte-Black Glass Cards */
-    .glass-card {
-      background: linear-gradient(145deg, rgba(14,14,20,0.76), rgba(8,8,12,0.88));
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255,255,255,0.08);
-      box-shadow: 0 25px 60px rgba(0,0,0,0.65);
+    .beat {
+      position: relative;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: clamp(96px, 12vh, 140px) clamp(20px, 5vw, 72px);
     }
 
-    /* 3D Perspective Scroll Reveal */
-    .reveal-3d {
+    .beat-inner {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    .micro-label {
+      margin: 0 0 18px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 400;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Staggered two-line editorial headlines */
+    .editorial-h1,
+    .editorial-h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 300;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink);
+      line-height: 1.02;
+    }
+
+    .editorial-h1 {
+      font-size: clamp(2.6rem, 8.2vw, 7.6rem);
+    }
+
+    .editorial-h2 {
+      font-size: clamp(2rem, 5.2vw, 4.4rem);
+    }
+
+    .editorial-line {
+      display: block;
+    }
+
+    .editorial-indent {
+      display: block;
+      padding-left: clamp(20px, 9vw, 132px);
+    }
+
+    .editorial-copy {
+      margin: 0;
+      max-width: 460px;
+      font-family: var(--font-display);
+      font-weight: 300;
+      font-size: clamp(0.95rem, 1.3vw, 1.08rem);
+      line-height: 1.68;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .editorial-copy strong {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .editorial-copy em {
+      color: var(--ink);
+      font-style: italic;
+    }
+
+    /* Minimal Actions */
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .pill-solid {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 11px 22px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: var(--bg);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      border: 1px solid var(--ink);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .pill-solid:hover {
+      background: transparent;
+      color: var(--ink);
+    }
+
+    .pill-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 11px 22px;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .pill-ghost:hover {
+      border-color: var(--ink);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    /* Soft Scroll Reveal */
+    .reveal {
       opacity: 0;
-      transform: perspective(1100px) translateY(55px) rotateX(14deg) scale(0.96);
-      transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
-      will-change: transform, opacity;
+      transform: translateY(22px);
+      transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .reveal-3d.in-view {
+    .reveal.in-view {
       opacity: 1;
-      transform: perspective(1100px) translateY(0) rotateX(0deg) scale(1);
+      transform: translateY(0);
     }
 
-    /* Holographic Shimmer Badge */
-    .holo-badge {
+    /* ============================================================
+       BEAT 01: #intro (HERO)
+       ============================================================ */
+    .hero-beat {
+      justify-content: space-between;
+      padding-top: clamp(104px, 16vh, 150px);
+      padding-bottom: clamp(28px, 4vh, 48px);
+    }
+
+    .hero-main {
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      margin: auto 0;
+    }
+
+    .hero-tagline {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: clamp(11px, 1.3vw, 13px);
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .hero-tagline strong {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .hero-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 32px;
+    }
+
+    .scroll-cue {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--muted);
+      transition: color 0.2s ease;
+    }
+
+    .scroll-cue:hover {
+      color: var(--ink);
+    }
+
+    .scroll-cue-line {
+      width: 28px;
+      height: 1px;
+      background: currentColor;
+      display: inline-block;
+    }
+
+    /* ============================================================
+       BEAT 02: #signal (LIVE BROADCAST)
+       ============================================================ */
+    .signal-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 48px;
+      align-items: center;
+    }
+
+    @media (min-width: 960px) {
+      .signal-layout {
+        grid-template-columns: 5fr 7fr;
+        gap: 64px;
+      }
+    }
+
+    .signal-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      align-items: flex-start;
+    }
+
+    #glitch-trigger.is-on {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+
+    #signal-viewport {
       position: relative;
+      aspect-ratio: 16 / 9;
+      background: rgba(0, 0, 0, 0.42);
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
       overflow: hidden;
     }
-    .holo-badge::after {
-      content: '';
+
+    #osc-canvas {
       position: absolute;
       inset: 0;
-      background: linear-gradient(110deg, transparent 20%, rgba(0,242,255,0.35) 45%, rgba(157,0,255,0.35) 55%, rgba(255,0,85,0.35) 65%, transparent 85%);
-      transform: translateX(-130%);
-      animation: holoSweep 3.4s ease-in-out infinite;
-    }
-    @keyframes holoSweep {
-      0% { transform: translateX(-130%); }
-      50%, 100% { transform: translateX(130%); }
+      width: 100%;
+      height: 100%;
+      display: block;
     }
 
-    /* Glitch Distortion on Signal Preview */
+    .signal-top,
+    .signal-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      z-index: 2;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .signal-top { top: 0; }
+    .signal-bottom { bottom: 0; }
+
+    .signal-status-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .status-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--ink);
+    }
+
+    .signal-top b,
+    #bitrate-readout {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .rec-text {
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .signal-center {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 20px;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .signal-cam {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .signal-quote {
+      margin: 0;
+      max-width: 440px;
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: clamp(1rem, 2.2vw, 1.45rem);
+      line-height: 1.35;
+      color: var(--ink);
+    }
+
     .signal-glitch {
-      animation: vhsGlitch 0.22s infinite steps(2, end);
-    }
-    @keyframes vhsGlitch {
-      0% { transform: translateX(0) skewX(0deg); filter: hue-rotate(0deg) contrast(1.1); }
-      25% { transform: translateX(-6px) skewX(-2deg); filter: hue-rotate(45deg) contrast(1.45) saturate(1.8); }
-      50% { transform: translateX(6px) skewX(1.8deg); filter: hue-rotate(-40deg) contrast(1.3); }
-      75% { transform: translateX(-3px) skewX(-1deg); filter: saturate(2.2); }
-      100% { transform: translateX(0); filter: hue-rotate(0deg); }
+      animation: signalShake 0.22s infinite steps(2, end);
     }
 
-    /* Animated Scroll Reticle */
-    @keyframes reticleDrop {
-      0% { transform: translateY(0); opacity: 1; }
-      70% { transform: translateY(10px); opacity: 0.3; }
-      100% { transform: translateY(0); opacity: 1; }
+    @keyframes signalShake {
+      0% { transform: translateX(0); opacity: 1; }
+      25% { transform: translateX(-5px) skewX(-1.5deg); opacity: 0.92; }
+      50% { transform: translateX(5px) skewX(1.4deg); opacity: 1; }
+      75% { transform: translateX(-2px); opacity: 0.88; }
+      100% { transform: translateX(0); opacity: 1; }
     }
-    .reticle-dot { animation: reticleDrop 1.8s ease-in-out infinite; }
+
+    /* ============================================================
+       BEAT 03: #archive (EDITS & MEDIA ARCHIVE)
+       ============================================================ */
+    .beat-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: clamp(40px, 6vw, 72px);
+    }
+
+    .micro-note {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .editorial-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: clamp(32px, 4vw, 48px);
+    }
+
+    @media (min-width: 680px) {
+      .editorial-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .editorial-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .stagger-down {
+        margin-top: 56px;
+      }
+      .stagger-up {
+        margin-top: 0;
+      }
+    }
+
+    .archive-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding-top: 14px;
+      border-top: 1px solid var(--hairline);
+      transition: border-color 0.25s ease;
+    }
+
+    .archive-item:hover {
+      border-color: var(--ink);
+    }
+
+    .archive-media {
+      position: relative;
+      overflow: hidden;
+      background: #0A0A0A;
+      margin-bottom: 14px;
+    }
+
+    .ratio-169 { aspect-ratio: 16 / 9; }
+    .ratio-11 { aspect-ratio: 1 / 1; }
+
+    .archive-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.1) brightness(0.86);
+      transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1), filter 0.35s ease;
+    }
+
+    .archive-item:hover .archive-media img,
+    .drop-item:hover .archive-media img {
+      transform: scale(1.045);
+      filter: grayscale(0.35) contrast(1.06) brightness(0.98);
+    }
+
+    .item-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .item-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: 1.05rem;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .item-desc {
+      margin: 6px 0 0;
+      font-family: var(--font-display);
+      font-weight: 300;
+      font-size: 0.85rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    /* ============================================================
+       BEAT 04: #drops (PROTOTYPE ARCHIVE — SHIFTED RIGHT)
+       ============================================================ */
+    .drops-shell {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 44px;
+    }
+
+    @media (min-width: 1024px) {
+      .drops-shell {
+        grid-template-columns: 4fr 8fr;
+        gap: 64px;
+        align-items: start;
+      }
+      .drops-intro {
+        position: sticky;
+        top: 120px;
+      }
+    }
+
+    .drops-intro {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      align-items: flex-start;
+    }
+
+    .drops-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 44px;
+    }
+
+    @media (min-width: 680px) {
+      .drops-list {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 32px;
+      }
+      .drop-item-wide {
+        grid-column: span 2;
+      }
+    }
+
+    .drop-item {
+      padding-top: 14px;
+      border-top: 1px solid var(--hairline);
+      transition: border-color 0.25s ease;
+    }
+
+    .drop-item:hover {
+      border-color: var(--ink);
+    }
+
+    .drop-status {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .season-tag {
+      display: inline-block;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline-strong);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    /* ============================================================
+       BEAT 05: #join (LORE & PATREON)
+       ============================================================ */
+    .join-layout {
+      max-width: 820px;
+      margin: 0 auto;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .join-layout .editorial-indent {
+      padding-left: 0;
+    }
+
+    .chip-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px 18px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .chip-line span + span::before {
+      content: '/';
+      margin-right: 18px;
+      color: rgba(255, 255, 255, 0.22);
+    }
+
+    .join-copy {
+      max-width: 620px;
+      text-align: center;
+    }
+
+    .join-actions {
+      justify-content: center;
+      padding-top: 6px;
+    }
+
+    .site-footer {
+      margin-top: clamp(48px, 8vh, 88px);
+      padding-top: 20px;
+      border-top: 1px solid var(--hairline);
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* ============================================================
+       LIGHTBOX MODAL (BORDERLESS MONOCHROME)
+       ============================================================ */
+    #lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    #lightbox.is-open {
+      display: flex;
+    }
+
+    .lb-dialog {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .lb-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--hairline);
+      padding-bottom: 12px;
+    }
+
+    #lb-title {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    #lb-close {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline-strong);
+      color: var(--ink);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    #lb-close:hover {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .lb-img-wrap {
+      aspect-ratio: 16 / 9;
+      background: #070707;
+      overflow: hidden;
+    }
+
+    #lb-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    #lb-desc {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 300;
+      font-size: 0.95rem;
+      color: rgba(255, 255, 255, 0.78);
+      line-height: 1.6;
+    }
+
+    /* Responsive Tweaks */
+    @media (max-width: 639px) {
+      .editorial-indent {
+        padding-left: 18px;
+      }
+      .chip-line span + span::before {
+        margin-right: 10px;
+      }
+      .hud-coord {
+        display: none;
+      }
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .reveal {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+      }
+      .live-dot,
+      .signal-glitch {
+        animation: none !important;
+      }
+      .archive-media img,
+      .menu-nav-link {
+        transition: none !important;
+      }
+    }
   </style>
 </head>
-<body class="bg-obsidian text-zinc-100 selection:bg-neonRed selection:text-white">
+<body>
 
-  <!-- FIXED 3D WEBGL SCENE -->
-  <canvas id="webgl-canvas"></canvas>
-  <div class="scanline-vignette"></div>
+  <!-- FIXED FULL-VIEWPORT MONOCHROME PARTICLE CANVAS -->
+  <canvas id="particle-canvas" aria-hidden="true"></canvas>
+  <div class="field-vignette" aria-hidden="true"></div>
 
-  <!-- ============================================================ -->
-  <!-- FIXED SCROLL-LINKED PROGRESS HUD                             -->
-  <!-- ============================================================ -->
-  <header class="fixed top-0 left-0 right-0 z-40">
-    <!-- Top Hairline Scroll Progress Bar -->
-    <div class="w-full h-[2px] bg-white/10">
-      <div id="top-progress-bar" class="h-full bg-gradient-to-r from-neonRed via-neonPurple to-neonCyan w-0"></div>
-    </div>
+  <!-- HAIRLINE TOP PROGRESS -->
+  <div class="scroll-line" aria-hidden="true">
+    <div id="top-progress-bar"></div>
+  </div>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-      <!-- Wordmark + REC Indicator -->
-      <a href="#intro" class="flex items-center gap-2.5 group">
-        <span class="w-2.5 h-2.5 rounded-full bg-neonRed shadow-[0_0_12px_#ff0055] animate-pulse"></span>
-        <span class="font-mono text-sm sm:text-base font-black tracking-[0.18em] text-white group-hover:text-neonCyan transition-colors">
-          bolinsworld96
-        </span>
-      </a>
+  <!-- MINIMAL TOP HUD -->
+  <header class="hud-header">
+    <a href="#intro" class="brand-mark" aria-label="BOLINSWORLD96 home">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span>BOLINSWORLD96</span>
+    </a>
 
-      <!-- Anchor Navigation Menu -->
-      <nav class="hidden md:flex items-center gap-1 glass-card rounded-full px-2 py-1">
-        <a href="#intro" class="nav-link px-3 py-1.5 rounded-full font-mono text-[11px] uppercase tracking-wider text-white bg-white/10 transition-all">Intro</a>
-        <a href="#signal" class="nav-link px-3 py-1.5 rounded-full font-mono text-[11px] uppercase tracking-wider text-zinc-400 hover:text-white transition-all">Signal</a>
-        <a href="#archive" class="nav-link px-3 py-1.5 rounded-full font-mono text-[11px] uppercase tracking-wider text-zinc-400 hover:text-white transition-all">Archive</a>
-        <a href="#drops" class="nav-link px-3 py-1.5 rounded-full font-mono text-[11px] uppercase tracking-wider text-zinc-400 hover:text-white transition-all">Drops</a>
-        <a href="#join" class="nav-link px-3 py-1.5 rounded-full font-mono text-[11px] uppercase tracking-wider text-zinc-400 hover:text-white transition-all">Join</a>
-      </nav>
-
-      <!-- Live Depth & Scene Coordinate Readout -->
-      <div class="flex items-center gap-2 font-mono text-[11px] bg-black/60 backdrop-blur border border-white/10 rounded-full px-3 py-1.5">
-        <span id="hud-scene" class="text-neonCyan font-bold hidden sm:inline">SCENE 01</span>
-        <span class="text-zinc-600 hidden sm:inline">//</span>
-        <span id="hud-pct" class="text-white font-bold w-9 text-right">00%</span>
-      </div>
-    </div>
+    <button type="button" id="menu-toggle" class="menu-pill" aria-expanded="false" aria-controls="menu-overlay">
+      MENU
+    </button>
   </header>
 
-  <!-- Right-Side Vertical Coordinate Rail (Desktop) -->
-  <aside class="hidden lg:flex fixed right-6 top-1/2 -translate-y-1/2 z-30 flex-col items-center gap-3 pointer-events-none">
-    <span class="font-mono text-[9px] tracking-[0.25em] text-zinc-500 -rotate-90 mb-5">DEPTH</span>
-    <div class="w-[2px] h-32 bg-white/10 rounded-full relative overflow-hidden">
-      <div id="rail-progress" class="absolute top-0 left-0 right-0 bg-gradient-to-b from-neonCyan via-neonPurple to-neonRed h-0"></div>
-    </div>
-    <span id="rail-coord" class="font-mono text-[9px] text-neonCyan mt-1">Z:000</span>
-  </aside>
+  <!-- MINIMAL FULLSCREEN MENU & SPEC INDEX -->
+  <div id="menu-overlay" role="dialog" aria-modal="true" aria-label="Navigation menu" aria-hidden="true">
+    <div class="menu-grid">
+      <nav class="menu-nav" aria-label="Primary navigation">
+        <a href="#intro" class="menu-nav-link is-active"><span>01</span>Intro</a>
+        <a href="#signal" class="menu-nav-link"><span>02</span>Signal</a>
+        <a href="#archive" class="menu-nav-link"><span>03</span>Archive</a>
+        <a href="#drops" class="menu-nav-link"><span>04</span>Drops</a>
+        <a href="#join" class="menu-nav-link"><span>05</span>Join</a>
+      </nav>
 
-  <!-- ============================================================ -->
-  <!-- CONTINUOUS VERTICAL LANDING PAGE                             -->
-  <!-- ============================================================ -->
-  <main class="relative z-10 w-full">
+      <div class="menu-index">
+        <p class="menu-index-label">Index // Key Specifications</p>
+        <a href="#signal" class="spec-row-link">
+          <span>CH_01 // Live Feed</span>
+          <em>142.8 MHz — Spree (2020)</em>
+        </a>
+        <a href="#archive" class="spec-row-link">
+          <span>Media Archive</span>
+          <em>03 Indexed Frames</em>
+        </a>
+        <a href="#drops" class="spec-row-link">
+          <span>450GSM Heavyweight Hoodie</span>
+          <em>Matte Black — Coming Soon</em>
+        </a>
+        <a href="#drops" class="spec-row-link">
+          <span>Reflective HTV Tee</span>
+          <em>260gsm — Flash-Reactive</em>
+        </a>
+        <a href="#join" class="spec-row-link">
+          <span>Behind the Signal</span>
+          <em>#bolinsworld96</em>
+        </a>
 
-    <!-- SECTION 01: HERO (100vh) -->
-    <section id="intro" data-scene="SCENE 01" class="min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 text-center relative pt-16">
-      <div class="max-w-5xl mx-auto space-y-6">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/60 border border-neonCyan/40 font-mono text-[11px] uppercase tracking-[0.25em] text-neonCyan">
-          <span class="w-1.5 h-1.5 rounded-full bg-neonCyan animate-ping"></span>
-          SCREENLIFE // UN-FICTION ARCHIVE
+        <div class="menu-telemetry">
+          <span id="menu-scene">SCENE 01</span>
+          <span id="menu-depth">Z:000 // 00%</span>
         </div>
+      </div>
+    </div>
+  </div>
 
-        <h1 class="hero-title font-black text-4xl sm:text-6xl md:text-7xl lg:text-8xl tracking-[0.06em] text-white uppercase leading-none select-none">
-          BOLINSWORLD96
-        </h1>
+  <!-- QUIET BOTTOM SCROLL COORDINATE -->
+  <div class="hud-coord" aria-hidden="true">
+    <span id="hud-scene">SCENE 01</span>
+    <span class="coord-sep">//</span>
+    <span id="hud-pct">00%</span>
+  </div>
 
-        <p class="font-mono text-xs sm:text-sm md:text-base tracking-[0.3em] text-zinc-300 uppercase">
-          I JUST WANNA BE <span class="text-neonRed font-bold">FAMOUS</span> / <span class="text-neonCyan font-bold">FREE</span>
+  <!-- CONTINUOUS EDITORIAL EXPERIENCE -->
+  <main>
+
+    <!-- BEAT 01: HERO -->
+    <section id="intro" data-scene="SCENE 01" class="beat hero-beat">
+      <div class="beat-inner hero-main">
+        <p class="micro-label">
+          <span class="live-dot" aria-hidden="true"></span>
+          SCREENLIFE // UN-FICTION ARCHIVE
         </p>
 
-        <div class="flex flex-wrap items-center justify-center gap-3 pt-4">
-          <a href="#signal" class="px-6 py-3 rounded-xl bg-white text-black hover:bg-neonCyan font-mono text-xs font-bold uppercase tracking-widest transition-all shadow-[0_0_25px_rgba(0,242,255,0.28)] active:scale-95">
-            Enter Signal
-          </a>
-          <a href="#archive" class="px-6 py-3 rounded-xl glass-card text-white hover:border-neonRed font-mono text-xs font-bold uppercase tracking-widest transition-all active:scale-95">
-            View Archive
-          </a>
+        <h1 class="editorial-h1">
+          <span class="editorial-line">BOLINS</span>
+          <span class="editorial-indent">WORLD96</span>
+        </h1>
+
+        <p class="hero-tagline">
+          I JUST WANNA BE <strong>FAMOUS</strong> / <strong>FREE</strong>
+        </p>
+
+        <div class="action-row">
+          <a href="#signal" class="pill-solid">Enter Signal</a>
+          <a href="#archive" class="pill-ghost">View Archive</a>
         </div>
       </div>
 
-      <!-- Animated Scroll-Down Reticle -->
-      <a href="#signal" class="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-zinc-400 hover:text-neonCyan transition-colors">
-        <span class="font-mono text-[10px] tracking-[0.3em] uppercase">Scroll to Dive</span>
-        <div class="w-5 h-8 rounded-full border border-white/30 flex justify-center pt-1.5">
-          <div class="w-1 h-2 rounded-full bg-neonCyan reticle-dot"></div>
-        </div>
-      </a>
+      <div class="beat-inner hero-bottom">
+        <a href="#signal" class="scroll-cue">
+          <span class="scroll-cue-line" aria-hidden="true"></span>
+          <span>Scroll to Dive</span>
+        </a>
+        <span class="micro-note">01 / 05</span>
+      </div>
     </section>
 
-    <!-- SECTION 02: THE SIGNAL (Screenlife / Live Broadcast) -->
-    <section id="signal" data-scene="SCENE 02" class="min-h-screen flex items-center py-24 px-4 sm:px-6 lg:px-8">
-      <div class="max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <!-- Left Copy -->
-        <div class="lg:col-span-4 space-y-4 reveal-3d">
-          <p class="font-mono text-xs uppercase tracking-[0.25em] text-neonRed">02 // Live Broadcast</p>
-          <h2 class="text-3xl sm:text-4xl font-black tracking-tight text-white">The Signal</h2>
-          <p class="text-sm text-zinc-400 leading-relaxed">
+    <!-- BEAT 02: THE SIGNAL -->
+    <section id="signal" data-scene="SCENE 02" class="beat">
+      <div class="beat-inner signal-layout">
+        <div class="signal-copy reveal">
+          <p class="micro-label">02 // Live Broadcast</p>
+          <h2 class="editorial-h2">
+            <span class="editorial-line">THE</span>
+            <span class="editorial-indent">SIGNAL</span>
+          </h2>
+          <p class="editorial-copy">
             Simulated screenlife transmission inspired by <em>Spree (2020)</em>. Real-time audio oscilloscope, fluctuating viewer telemetry, and manual VHS tracking distortion.
           </p>
-          <button id="glitch-trigger" class="px-5 py-2.5 rounded-xl border border-neonRed/70 bg-neonRed/15 text-neonRed hover:bg-neonRed hover:text-white font-mono text-xs font-bold uppercase tracking-wider transition-all active:scale-95">
+          <button type="button" id="glitch-trigger" class="pill-ghost">
             Trigger Glitch: OFF
           </button>
         </div>
 
-        <!-- Right 3D-Tilted Simulated Livestream Viewport -->
-        <div class="lg:col-span-8 reveal-3d" style="transition-delay: 0.12s;">
-          <div id="signal-viewport" class="glass-card rounded-2xl overflow-hidden relative aspect-video border border-white/15 transform lg:-rotate-1 lg:hover:rotate-0 transition-transform duration-500">
-            <canvas id="osc-canvas" class="absolute inset-0 w-full h-full"></canvas>
+        <div class="reveal" style="transition-delay: 0.1s;">
+          <div id="signal-viewport">
+            <canvas id="osc-canvas"></canvas>
 
-            <!-- Top Overlay HUD -->
-            <div class="absolute top-4 left-4 right-4 flex items-center justify-between z-10 pointer-events-none">
-              <div class="flex items-center gap-2">
-                <span class="px-2.5 py-1 rounded bg-neonRed text-white font-mono text-[10px] font-bold tracking-widest flex items-center gap-1.5 shadow-[0_0_14px_rgba(255,0,85,0.7)]">
-                  <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+            <div class="signal-top">
+              <div class="signal-status-group">
+                <span class="status-live">
+                  <span class="live-dot" aria-hidden="true"></span>
                   LIVE
                 </span>
-                <span class="px-2.5 py-1 rounded bg-black/75 border border-white/15 font-mono text-[10px] text-zinc-200">
-                  VIEWERS: <b id="viewer-count" class="text-neonCyan">1,384</b>
-                </span>
+                <span>VIEWERS: <b id="viewer-count">1,384</b></span>
               </div>
-              <span class="px-2.5 py-1 rounded bg-black/75 border border-white/15 font-mono text-[10px] text-neonRed font-bold">
-                ● REC <span id="rec-timer">00:14:22:08</span>
+              <span class="rec-text">
+                <span class="live-dot" aria-hidden="true"></span>
+                REC <span id="rec-timer">00:14:22:08</span>
               </span>
             </div>
 
-            <!-- Center Broadcast Quote -->
-            <div class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10 pointer-events-none">
-              <span class="font-mono text-[10px] tracking-[0.28em] text-neonCyan uppercase mb-1">CAM_01 // ACTIVE FEED</span>
-              <p class="text-base sm:text-xl md:text-2xl font-black text-white max-w-md leading-snug drop-shadow-lg">
+            <div class="signal-center">
+              <span class="signal-cam">CAM_01 // ACTIVE FEED</span>
+              <p class="signal-quote">
                 "What we're doing here is important. We're creating a brand."
               </p>
             </div>
 
-            <!-- Bottom Telemetry Bar -->
-            <div class="absolute bottom-3 left-4 right-4 flex items-center justify-between font-mono text-[10px] text-zinc-400 z-10 pointer-events-none">
+            <div class="signal-bottom">
               <span>CH_01 // 142.8 MHz</span>
-              <span id="bitrate-readout" class="text-neonCyan">5120 KBPS</span>
+              <span id="bitrate-readout">5120 KBPS</span>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 03: EDITS & MEDIA ARCHIVE -->
-    <section id="archive" data-scene="SCENE 03" class="min-h-screen flex flex-col justify-center py-24 px-4 sm:px-6 lg:px-8">
-      <div class="max-w-6xl mx-auto w-full space-y-10">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 reveal-3d">
+    <!-- BEAT 03: EDITS & MEDIA ARCHIVE -->
+    <section id="archive" data-scene="SCENE 03" class="beat">
+      <div class="beat-inner">
+        <div class="beat-header reveal">
           <div>
-            <p class="font-mono text-xs uppercase tracking-[0.25em] text-neonCyan mb-1">03 // Visual Logs</p>
-            <h2 class="text-3xl sm:text-4xl font-black tracking-tight text-white">Edits &amp; Media Archive</h2>
+            <p class="micro-label">03 // Visual Logs</p>
+            <h2 class="editorial-h2">
+              <span class="editorial-line">EDITS &amp;</span>
+              <span class="editorial-indent">MEDIA ARCHIVE</span>
+            </h2>
           </div>
-          <p class="font-mono text-xs text-zinc-400">CLICK ANY FRAME TO INSPECT</p>
+          <p class="micro-note">CLICK ANY FRAME TO INSPECT</p>
         </div>
 
-        <!-- Staggered Grid -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          <button onclick="openLightbox('EDIT_01 // $wagger I Bleed', 'Hyperpop strobe lyric edit inspired by Slayyyter with RGB channel splits.', 'https://placehold.co/800x500/0a0a0f/ff0055?text=LYRIC+EDIT+01')" class="reveal-3d glass-card group text-left rounded-2xl overflow-hidden hover:border-neonRed/60 transition-all">
-            <div class="aspect-video overflow-hidden bg-black">
-              <img src="https://placehold.co/800x500/0a0a0f/ff0055?text=LYRIC+EDIT+01" alt="Lyric Edit 01" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 opacity-85" />
+        <div class="editorial-grid">
+          <button type="button" onclick="openLightbox('EDIT_01 // $wagger I Bleed', 'Hyperpop strobe lyric edit inspired by Slayyyter with RGB channel splits.', 'https://placehold.co/800x500/0a0a0f/ff0055?text=LYRIC+EDIT+01')" class="archive-item stagger-up reveal">
+            <div class="archive-media ratio-169">
+              <img src="https://placehold.co/800x500/0a0a0f/ff0055?text=LYRIC+EDIT+01" alt="Lyric Edit 01" />
             </div>
-            <div class="p-4">
-              <span class="font-mono text-[10px] text-neonRed uppercase tracking-widest">Hyperpop Edit</span>
-              <h3 class="text-sm font-bold text-white mt-1">$wagger I Bleed — Cut 01</h3>
+            <div class="item-meta">
+              <span>Hyperpop Edit</span>
+              <span>01</span>
             </div>
+            <h3 class="item-title">$wagger I Bleed — Cut 01</h3>
           </button>
 
-          <button onclick="openLightbox('CAM_04 // Night Street RGB', 'Direct flash monochrome portrait paired with neon street reflections.', 'https://placehold.co/800x500/0a0a0f/00f2ff?text=NIGHT+RGB+04')" class="reveal-3d lg:translate-y-8 glass-card group text-left rounded-2xl overflow-hidden hover:border-neonCyan/60 transition-all" style="transition-delay:0.1s;">
-            <div class="aspect-video overflow-hidden bg-black">
-              <img src="https://placehold.co/800x500/0a0a0f/00f2ff?text=NIGHT+RGB+04" alt="Night RGB Shoot" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 opacity-85" />
+          <button type="button" onclick="openLightbox('CAM_04 // Night Street RGB', 'Direct flash monochrome portrait paired with neon street reflections.', 'https://placehold.co/800x500/0a0a0f/00f2ff?text=NIGHT+RGB+04')" class="archive-item stagger-down reveal" style="transition-delay: 0.09s;">
+            <div class="archive-media ratio-169">
+              <img src="https://placehold.co/800x500/0a0a0f/00f2ff?text=NIGHT+RGB+04" alt="Night RGB Shoot" />
             </div>
-            <div class="p-4">
-              <span class="font-mono text-[10px] text-neonCyan uppercase tracking-widest">Photography</span>
-              <h3 class="text-sm font-bold text-white mt-1">Night Street RGB Study</h3>
+            <div class="item-meta">
+              <span>Photography</span>
+              <span>02</span>
             </div>
+            <h3 class="item-title">Night Street RGB Study</h3>
           </button>
 
-          <button onclick="openLightbox('STREAM_00 // Pilot Frame', 'Screenlife desktop framing test with animated HUD telemetry overlays.', 'https://placehold.co/800x500/0a0a0f/9d00ff?text=SCREENLIFE+00')" class="reveal-3d glass-card group text-left rounded-2xl overflow-hidden hover:border-neonPurple/60 transition-all" style="transition-delay:0.2s;">
-            <div class="aspect-video overflow-hidden bg-black">
-              <img src="https://placehold.co/800x500/0a0a0f/9d00ff?text=SCREENLIFE+00" alt="Screenlife Pilot" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 opacity-85" />
+          <button type="button" onclick="openLightbox('STREAM_00 // Pilot Frame', 'Screenlife desktop framing test with animated HUD telemetry overlays.', 'https://placehold.co/800x500/0a0a0f/9d00ff?text=SCREENLIFE+00')" class="archive-item stagger-up reveal" style="transition-delay: 0.18s;">
+            <div class="archive-media ratio-169">
+              <img src="https://placehold.co/800x500/0a0a0f/9d00ff?text=SCREENLIFE+00" alt="Screenlife Pilot" />
             </div>
-            <div class="p-4">
-              <span class="font-mono text-[10px] text-neonPurple uppercase tracking-widest">Screenlife</span>
-              <h3 class="text-sm font-bold text-white mt-1">Broadcast Pilot Frame</h3>
+            <div class="item-meta">
+              <span>Screenlife</span>
+              <span>03</span>
             </div>
+            <h3 class="item-title">Broadcast Pilot Frame</h3>
           </button>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 04: PROTOTYPE ARCHIVE (Streetwear Drops) -->
-    <section id="drops" data-scene="SCENE 04" class="min-h-screen flex flex-col justify-center py-24 px-4 sm:px-6 lg:px-8">
-      <div class="max-w-6xl mx-auto w-full space-y-10">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 reveal-3d">
-          <div>
-            <p class="font-mono text-xs uppercase tracking-[0.25em] text-neonPurple mb-1">04 // Matte-Black Streetwear</p>
-            <h2 class="text-3xl sm:text-4xl font-black tracking-tight text-white">Prototype Archive</h2>
-          </div>
-          <span class="holo-badge px-3 py-1.5 rounded-full border border-neonCyan/50 bg-black/70 font-mono text-[10px] uppercase tracking-widest text-neonCyan">
-            Season 00 // Pre-Drop
-          </span>
+    <!-- BEAT 04: PROTOTYPE ARCHIVE (STREETWEAR DROPS) -->
+    <section id="drops" data-scene="SCENE 04" class="beat">
+      <div class="beat-inner drops-shell">
+        <div class="drops-intro reveal">
+          <p class="micro-label">04 // Matte-Black Streetwear</p>
+          <h2 class="editorial-h2">
+            <span class="editorial-line">PROTOTYPE</span>
+            <span class="editorial-indent">ARCHIVE</span>
+          </h2>
+          <span class="season-tag">Season 00 // Pre-Drop</span>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <!-- Item 01 -->
-          <div class="reveal-3d glass-card rounded-2xl overflow-hidden group">
-            <div class="relative aspect-square bg-black overflow-hidden">
-              <img src="https://placehold.co/600x600/0a0a0f/9d00ff?text=01+HOODIE" alt="450GSM Heavyweight Hoodie" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-              <span class="holo-badge absolute top-3 left-3 px-2.5 py-1 rounded bg-black/80 border border-neonPurple/60 font-mono text-[10px] text-neonPurple uppercase">
-                Prototype // Coming Soon
-              </span>
+        <div class="drops-list">
+          <article class="drop-item reveal">
+            <div class="archive-media ratio-11">
+              <img src="https://placehold.co/600x600/0a0a0f/9d00ff?text=01+HOODIE" alt="450GSM Heavyweight Hoodie" />
             </div>
-            <div class="p-5 space-y-1">
-              <h3 class="text-base font-bold text-white">01 // 450GSM Heavyweight Hoodie</h3>
-              <p class="text-xs text-zinc-400">Matte-black drop-shoulder fleece with reflective broadcast care label.</p>
+            <div class="item-meta">
+              <span>01 / 03</span>
+              <span class="drop-status">Prototype // Coming Soon</span>
             </div>
-          </div>
+            <h3 class="item-title">01 // 450GSM Heavyweight Hoodie</h3>
+            <p class="item-desc">Matte-black drop-shoulder fleece with reflective broadcast care label.</p>
+          </article>
 
-          <!-- Item 02 -->
-          <div class="reveal-3d glass-card rounded-2xl overflow-hidden group" style="transition-delay:0.1s;">
-            <div class="relative aspect-square bg-black overflow-hidden">
-              <img src="https://placehold.co/600x600/0a0a0f/00f2ff?text=02+HTV+TEE" alt="Reflective HTV Tee" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-              <span class="holo-badge absolute top-3 left-3 px-2.5 py-1 rounded bg-black/80 border border-neonCyan/60 font-mono text-[10px] text-neonCyan uppercase">
-                Prototype // Coming Soon
-              </span>
+          <article class="drop-item reveal" style="transition-delay: 0.09s;">
+            <div class="archive-media ratio-11">
+              <img src="https://placehold.co/600x600/0a0a0f/00f2ff?text=02+HTV+TEE" alt="Reflective HTV Tee" />
             </div>
-            <div class="p-5 space-y-1">
-              <h3 class="text-base font-bold text-white">02 // Reflective HTV Tee</h3>
-              <p class="text-xs text-zinc-400">Boxy 260gsm jersey tee with flash-reactive chest coordinate print.</p>
+            <div class="item-meta">
+              <span>02 / 03</span>
+              <span class="drop-status">Prototype // Coming Soon</span>
             </div>
-          </div>
+            <h3 class="item-title">02 // Reflective HTV Tee</h3>
+            <p class="item-desc">Boxy 260gsm jersey tee with flash-reactive chest coordinate print.</p>
+          </article>
 
-          <!-- Item 03 -->
-          <div class="reveal-3d glass-card rounded-2xl overflow-hidden group" style="transition-delay:0.2s;">
-            <div class="relative aspect-square bg-black overflow-hidden">
-              <img src="https://placehold.co/600x600/0a0a0f/ff0055?text=03+SHELL" alt="Night Ripstop Shell" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-              <span class="holo-badge absolute top-3 left-3 px-2.5 py-1 rounded bg-black/80 border border-neonRed/60 font-mono text-[10px] text-neonRed uppercase">
-                Prototype // Coming Soon
-              </span>
+          <article class="drop-item drop-item-wide reveal" style="transition-delay: 0.16s;">
+            <div class="archive-media ratio-169">
+              <img src="https://placehold.co/600x600/0a0a0f/ff0055?text=03+SHELL" alt="Night Ripstop Shell" />
             </div>
-            <div class="p-5 space-y-1">
-              <h3 class="text-base font-bold text-white">03 // Night Ripstop Shell</h3>
-              <p class="text-xs text-zinc-400">Weather-sealed technical jacket with concealed zip stash pockets.</p>
+            <div class="item-meta">
+              <span>03 / 03</span>
+              <span class="drop-status">Prototype // Coming Soon</span>
             </div>
-          </div>
+            <h3 class="item-title">03 // Night Ripstop Shell</h3>
+            <p class="item-desc">Weather-sealed technical jacket with concealed zip stash pockets.</p>
+          </article>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 05: LORE & PATREON -->
-    <section id="join" data-scene="SCENE 05" class="min-h-screen flex items-center py-24 px-4 sm:px-6 lg:px-8">
-      <div class="max-w-4xl mx-auto w-full reveal-3d">
-        <div class="glass-card rounded-3xl p-8 sm:p-12 text-center space-y-6 border border-white/10">
-          <div class="flex flex-wrap items-center justify-center gap-2 font-mono text-[10px] uppercase tracking-widest">
-            <span class="px-2.5 py-1 rounded-full bg-neonCyan/10 border border-neonCyan/40 text-neonCyan">Medical Physics B.Sc.</span>
-            <span class="px-2.5 py-1 rounded-full bg-neonPurple/10 border border-neonPurple/40 text-neonPurple">IJWBF</span>
-            <span class="px-2.5 py-1 rounded-full bg-neonRed/10 border border-neonRed/40 text-neonRed">#bolinsworld96</span>
-          </div>
-
-          <h2 class="text-3xl sm:text-5xl font-black tracking-tight text-white">Behind the Signal</h2>
-
-          <p class="text-sm sm:text-base text-zinc-300 leading-relaxed max-w-2xl mx-auto">
-            <strong>bolinsworld96</strong> is a personal unfiction and creative media lab blending screenlife storytelling inspired by <em>Spree (2020)</em>, hyperpop lyric edits, and matte-black streetwear prototypes. No real violence or illegalities occur—everything here is staged performance art.
-          </p>
-
-          <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <a href="https://patreon.com" target="_blank" rel="noopener noreferrer" class="px-7 py-3.5 rounded-xl bg-neonPurple hover:bg-white hover:text-black text-white font-mono text-xs font-bold uppercase tracking-widest transition-all shadow-[0_0_25px_rgba(157,0,255,0.4)] active:scale-95">
-              Support on Patreon
-            </a>
-            <a href="https://instagram.com/bolinsworld96" target="_blank" rel="noopener noreferrer" class="px-5 py-3.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-white font-mono text-xs uppercase tracking-widest transition-all">
-              Instagram
-            </a>
-            <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer" class="px-5 py-3.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-white font-mono text-xs uppercase tracking-widest transition-all">
-              TikTok
-            </a>
-          </div>
+    <!-- BEAT 05: LORE & PATREON -->
+    <section id="join" data-scene="SCENE 05" class="beat">
+      <div class="beat-inner join-layout reveal">
+        <div class="chip-line">
+          <span>Medical Physics B.Sc.</span>
+          <span>IJWBF</span>
+          <span>#bolinsworld96</span>
         </div>
 
-        <footer class="text-center font-mono text-[10px] tracking-[0.2em] text-zinc-500 uppercase mt-12">
+        <h2 class="editorial-h2">
+          <span class="editorial-line">BEHIND THE</span>
+          <span class="editorial-indent">SIGNAL</span>
+        </h2>
+
+        <p class="editorial-copy join-copy">
+          <strong>bolinsworld96</strong> is a personal unfiction and creative media lab blending screenlife storytelling inspired by <em>Spree (2020)</em>, hyperpop lyric edits, and matte-black streetwear prototypes. No real violence or illegalities occur—everything here is staged performance art.
+        </p>
+
+        <div class="action-row join-actions">
+          <a href="https://patreon.com" target="_blank" rel="noopener noreferrer" class="pill-solid">
+            Support on Patreon
+          </a>
+          <a href="https://instagram.com/bolinsworld96" target="_blank" rel="noopener noreferrer" class="pill-ghost">
+            Instagram
+          </a>
+          <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer" class="pill-ghost">
+            TikTok
+          </a>
+        </div>
+
+        <footer class="site-footer">
           © 2026 BOLINSWORLD96 // ALL RIGHTS RESERVED
         </footer>
       </div>
@@ -433,256 +1354,525 @@
   </main>
 
   <!-- LIGHTBOX MODAL -->
-  <div id="lightbox" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-4">
-    <div class="glass-card rounded-2xl max-w-2xl w-full overflow-hidden border border-neonCyan/50">
-      <div class="relative aspect-video bg-black">
-        <img id="lb-img" src="" alt="Preview" class="w-full h-full object-cover" />
-        <button onclick="closeLightbox()" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/80 border border-white/20 text-white hover:bg-neonRed transition-colors">✕</button>
+  <div id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lb-title" aria-hidden="true">
+    <div class="lb-dialog">
+      <div class="lb-top">
+        <h3 id="lb-title"></h3>
+        <button type="button" id="lb-close" aria-label="Close lightbox">Close ×</button>
       </div>
-      <div class="p-5 space-y-1">
-        <h3 id="lb-title" class="text-lg font-bold text-white"></h3>
-        <p id="lb-desc" class="text-sm text-zinc-400"></p>
+      <div class="lb-img-wrap">
+        <img id="lb-img" src="" alt="Preview" />
       </div>
+      <p id="lb-desc"></p>
     </div>
   </div>
 
   <script>
     // ============================================================
-    // 1. THREE.JS 3D SCROLL-DRIVEN SCENE
+    // 0. PARTICLE IMAGE CONFIG (HIGH-CONTRAST PNG / WEBP URL)
     // ============================================================
-    const canvas = document.getElementById('webgl-canvas');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    const PARTICLE_IMAGE_URL = ''; // Drop in any high-contrast PNG/WebP to sample brightness into dots
 
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x040406, 0.045);
+    const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 120);
-    camera.position.set(0, 1.2, 9.5);
-
-    // Lighting
-    const ambient = new THREE.AmbientLight(0xffffff, 0.35);
-    scene.add(ambient);
-    const lightRed = new THREE.PointLight(0xff0055, 2.2, 30);
-    lightRed.position.set(-6, 3, 5);
-    scene.add(lightRed);
-    const lightCyan = new THREE.PointLight(0x00f2ff, 2.2, 30);
-    lightCyan.position.set(6, -2, 6);
-    scene.add(lightCyan);
-    const lightPurple = new THREE.PointLight(0x9d00ff, 1.8, 30);
-    lightPurple.position.set(0, 6, -4);
-    scene.add(lightPurple);
-
-    // Central Sculpture Group
-    const coreGroup = new THREE.Group();
-    scene.add(coreGroup);
-
-    // Matte-Black Solid Icosahedron Core
-    const icoGeo = new THREE.IcosahedronGeometry(1.75, 1);
-    const icoMat = new THREE.MeshStandardMaterial({
-      color: 0x0b0b10,
-      roughness: 0.35,
-      metalness: 0.85,
-      flatShading: true
-    });
-    const icoMesh = new THREE.Mesh(icoGeo, icoMat);
-    coreGroup.add(icoMesh);
-
-    // Neon Cyan Wireframe Shell
-    const wireMat = new THREE.MeshBasicMaterial({
-      color: 0x00f2ff,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.42
-    });
-    const wireMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(1.88, 1), wireMat);
-    coreGroup.add(wireMesh);
-
-    // Orbiting Neon RGB Torus Rings
-    const ring1 = new THREE.Mesh(
-      new THREE.TorusGeometry(2.85, 0.025, 12, 100),
-      new THREE.MeshBasicMaterial({ color: 0xff0055, transparent: true, opacity: 0.85 })
-    );
-    ring1.rotation.x = Math.PI / 2.6;
-    coreGroup.add(ring1);
-
-    const ring2 = new THREE.Mesh(
-      new THREE.TorusGeometry(3.45, 0.02, 12, 100),
-      new THREE.MeshBasicMaterial({ color: 0x00f2ff, transparent: true, opacity: 0.75 })
-    );
-    ring2.rotation.y = Math.PI / 3;
-    ring2.rotation.x = Math.PI / 4;
-    coreGroup.add(ring2);
-
-    const ring3 = new THREE.Mesh(
-      new THREE.TorusGeometry(4.1, 0.015, 12, 100),
-      new THREE.MeshBasicMaterial({ color: 0x9d00ff, transparent: true, opacity: 0.65 })
-    );
-    ring3.rotation.x = -Math.PI / 3;
-    coreGroup.add(ring3);
-
-    // Perspective Wireframe Grid Floor
-    const gridFloor = new THREE.GridHelper(60, 48, 0x00f2ff, 0x1a1a28);
-    gridFloor.position.y = -3.8;
-    gridFloor.material.transparent = true;
-    gridFloor.material.opacity = 0.45;
-    scene.add(gridFloor);
-
-    // Floating Data Particles
-    const particleCount = 650;
-    const pPositions = new Float32Array(particleCount * 3);
-    for (let i = 0; i < particleCount * 3; i += 3) {
-      pPositions[i] = (Math.random() - 0.5) * 28;
-      pPositions[i + 1] = (Math.random() - 0.5) * 22;
-      pPositions[i + 2] = (Math.random() - 0.5) * 28;
-    }
-    const pGeo = new THREE.BufferGeometry();
-    pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
-    const pMat = new THREE.PointsMaterial({
-      color: 0x00f2ff,
-      size: 0.055,
-      transparent: true,
-      opacity: 0.65
-    });
-    const particles = new THREE.Points(pGeo, pMat);
-    scene.add(particles);
+    // Shared interactive glitch state (also modulates #signal particle jitter)
+    let glitchActive = false;
 
     // ============================================================
-    // 2. SMOOTH LERP SCROLL + MOUSE PARALLAX
+    // 1. STIPPLED MONOCHROME POINT-CLOUD ENGINE (CANVAS 2D)
     // ============================================================
-    let targetScroll = 0;
-    let currentScroll = 0;
-    let mouseX = 0, mouseY = 0;
-    let targetMouseX = 0, targetMouseY = 0;
+    (function initParticleCloud() {
+      const canvas = document.getElementById('particle-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d', { alpha: false });
 
-    function updateScrollTarget() {
-      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      targetScroll = Math.min(1, Math.max(0, window.scrollY / maxScroll));
-    }
-    window.addEventListener('scroll', updateScrollTarget, { passive: true });
-    updateScrollTarget();
+      const sectionIds = ['intro', 'signal', 'archive', 'drops', 'join'];
+      let sections = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
+      let sectionStops = [];
 
-    window.addEventListener('mousemove', (e) => {
-      targetMouseX = (e.clientX / window.innerWidth - 0.5) * 2;
-      targetMouseY = (e.clientY / window.innerHeight - 0.5) * 2;
-    }, { passive: true });
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      resizeOsc();
-    });
+      function getTargetCount() {
+        if (window.innerWidth < 640) return 1200;
+        if (window.innerWidth < 1024) return 2200;
+        return 3600;
+      }
 
-    const topBar = document.getElementById('top-progress-bar');
-    const railBar = document.getElementById('rail-progress');
-    const hudPct = document.getElementById('hud-pct');
-    const railCoord = document.getElementById('rail-coord');
+      let count = getTargetCount();
+      let particles = [];
 
-    // Main Animation Loop
-    const clock = new THREE.Clock();
-    function animate() {
-      requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
+      // Deterministic PRNG for clean repeatable stippling
+      let seed = 96042;
+      function rand() {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      }
 
-      // Lerp smoothing
-      currentScroll += (targetScroll - currentScroll) * 0.065;
-      mouseX += (targetMouseX - mouseX) * 0.05;
-      mouseY += (targetMouseY - mouseY) * 0.05;
+      // Pointer spring state
+      const pointer = { x: -9999, y: -9999, active: false };
+      let sampledHeroPts = null;
 
-      // Rotate & Morph Core based on scroll progress
-      coreGroup.rotation.y = t * 0.22 + currentScroll * Math.PI * 3.2;
-      coreGroup.rotation.x = t * 0.14 + currentScroll * Math.PI * 1.4;
-      const scaleVal = 1 + Math.sin(currentScroll * Math.PI) * 0.42;
-      coreGroup.scale.setScalar(scaleVal);
+      function measureStops() {
+        sectionStops = sections.map((el) => el.offsetTop);
+      }
 
-      // Orbit rings independently
-      ring1.rotation.z = t * 0.45 + currentScroll * 2;
-      ring2.rotation.z = -t * 0.35 - currentScroll * 3;
-      ring3.rotation.y = t * 0.28 + currentScroll * 2.5;
+      function computeProgress() {
+        if (sectionStops.length < 2) return 0;
+        const y = window.scrollY;
+        const last = sectionStops.length - 1;
+        if (y <= sectionStops[0]) return 0;
+        if (y >= sectionStops[last]) return last;
+        for (let i = 0; i < last; i++) {
+          const a = sectionStops[i];
+          const b = sectionStops[i + 1];
+          if (y >= a && y <= b) {
+            const t = (y - a) / Math.max(1, b - a);
+            return i + t * t * (3 - 2 * t);
+          }
+        }
+        return last;
+      }
 
-      // Subtle camera zoom & angle shift on scroll + mouse parallax
-      camera.position.z = 9.8 - Math.sin(currentScroll * Math.PI) * 2.8;
-      camera.position.y = 1.1 - currentScroll * 1.6 + mouseY * -0.55;
-      camera.position.x = Math.sin(currentScroll * Math.PI * 2) * 1.6 + mouseX * 0.7;
-      camera.lookAt(0, 0, 0);
+      // Sample custom high-contrast image luminance into normalized hero coordinates
+      function sampleImageToPoints(img, targetCount) {
+        const off = document.createElement('canvas');
+        const sw = 180;
+        const aspect = img.naturalHeight && img.naturalWidth ? img.naturalHeight / img.naturalWidth : 1;
+        const sh = Math.max(60, Math.min(220, Math.round(sw * aspect)));
+        off.width = sw;
+        off.height = sh;
+        const octx = off.getContext('2d');
+        octx.fillStyle = '#000';
+        octx.fillRect(0, 0, sw, sh);
+        octx.drawImage(img, 0, 0, sw, sh);
 
-      // Scroll-moving perspective grid floor & particles
-      gridFloor.position.z = (currentScroll * 12 + t * 0.6) % 2.5;
-      particles.rotation.y = t * 0.03 + currentScroll * 0.9;
+        let data;
+        try {
+          data = octx.getImageData(0, 0, sw, sh).data;
+        } catch (err) {
+          return null;
+        }
 
-      // Update HUD progress UI
-      const pct = Math.round(currentScroll * 100);
-      const pctStr = String(pct).padStart(2, '0') + '%';
-      topBar.style.width = `${currentScroll * 100}%`;
-      railBar.style.height = `${currentScroll * 100}%`;
-      hudPct.textContent = pctStr;
-      railCoord.textContent = `Z:${String(Math.round(currentScroll * 960)).padStart(3, '0')}`;
+        const pts = [];
+        let attempts = 0;
+        const maxAttempts = targetCount * 28;
+        const heroCount = Math.floor(targetCount * 0.78);
 
-      renderer.render(scene, camera);
-    }
+        while (pts.length < heroCount && attempts < maxAttempts) {
+          attempts++;
+          const px = Math.floor(rand() * sw);
+          const py = Math.floor(rand() * sh);
+          const idx = (py * sw + px) * 4;
+          const lum = (0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]) / 255;
+          const alpha = data[idx + 3] / 255;
+          const score = lum * alpha;
+          if (score > 0.08 && rand() < Math.pow(score, 1.15)) {
+            const nx = 0.62 + ((px / sw) - 0.5) * 0.46;
+            const ny = 0.5 + ((py / sh) - 0.5) * 0.66;
+            pts.push({ x: nx, y: ny, lum: Math.min(1, score * 1.15) });
+          }
+        }
 
-    window.addEventListener('load', animate);
+        // Fill remaining 22% with trailing dust drifting off to the left
+        while (pts.length < targetCount) {
+          const u = rand();
+          const spread = Math.pow(u, 1.45);
+          pts.push({
+            x: 0.58 - spread * 0.56,
+            y: 0.5 + (rand() - 0.5) * (0.34 + spread * 0.48),
+            lum: 0.14 + (1 - spread) * 0.45 * rand()
+          });
+        }
+        return pts;
+      }
 
-    // ============================================================
-    // 3. INTERSECTION OBSERVER: 3D REVEALS & SCENE LABEL
-    // ============================================================
-    const revealObs = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) entry.target.classList.add('in-view');
+      // Generate 5 distinct normalized formations for every particle index
+      function buildParticles(n) {
+        seed = 96042;
+        const list = [];
+        const aspect = W / Math.max(1, H);
+        const rxScale = aspect > 1 ? 1 / aspect : 1;
+        const ryScale = aspect > 1 ? 1 : aspect;
+
+        for (let i = 0; i < n; i++) {
+          const u = i / n;
+          const r1 = rand();
+          const r2 = rand();
+          const r3 = rand();
+
+          // --- F0: #intro — Wide abstract LiDAR silhouette right-of-center + trailing dust left ---
+          let f0x, f0y, l0;
+          if (sampledHeroPts && sampledHeroPts[i]) {
+            f0x = sampledHeroPts[i].x;
+            f0y = sampledHeroPts[i].y;
+            l0 = sampledHeroPts[i].lum;
+          } else if (i < n * 0.78) {
+            // Sculpted asymmetric torus-sphere silhouette with directional key lighting
+            const theta = r1 * Math.PI * 2;
+            const phi = Math.acos(2 * r2 - 1);
+            const shellNoise = 1 + 0.12 * Math.sin(theta * 3 + phi * 2) + 0.06 * Math.cos(phi * 5);
+            const sx = Math.sin(phi) * Math.cos(theta) * shellNoise;
+            const sy = Math.cos(phi) * shellNoise;
+            const sz = Math.sin(phi) * Math.sin(theta) * shellNoise;
+            // Subtle key light from upper-right
+            const light = Math.max(0.08, sx * 0.52 - sy * 0.42 + sz * 0.65);
+            const radius = (r3 > 0.28 ? 0.34 : 0.24 + r3 * 0.35);
+            f0x = 0.61 + sx * radius * rxScale * 1.18;
+            f0y = 0.50 + sy * radius * ryScale * 1.12;
+            l0 = Math.min(1, 0.14 + Math.pow(light, 1.35) * 0.92);
+          } else {
+            // Trailing dust drifting to the left
+            const drift = Math.pow(r1, 1.25);
+            f0x = 0.58 - drift * 0.55;
+            f0y = 0.50 + (r2 - 0.5) * (0.28 + drift * 0.52) + Math.sin(drift * 5.0) * 0.04;
+            l0 = 0.12 + (1 - drift) * 0.48 * r3;
+          }
+
+          // --- F1: #signal — Macro concentric audio wave / radial scan ring shifted right ---
+          const ringIdx = i % 16;
+          const ang1 = r1 * Math.PI * 2;
+          const rad1 = 0.06 + (ringIdx / 16) * 0.38 + (r2 - 0.5) * 0.012;
+          const wave = Math.sin(ang1 * 4 + ringIdx * 0.6) * 0.022;
+          const f1x = 0.68 + Math.cos(ang1) * (rad1 + wave) * rxScale * 1.25;
+          const f1y = 0.52 + Math.sin(ang1) * (rad1 * 0.86 + wave) * ryScale * 1.1;
+          const l1 = 0.2 + 0.8 * Math.pow(Math.abs(Math.sin(ang1 * 2 + ringIdx * 0.45)), 1.4);
+
+          // --- F2: #archive — Tilted horizontal LiDAR ribbon / scan grid across upper-mid ---
+          const cols = Math.ceil(Math.sqrt(n * 2.2));
+          const gx = (i % cols) / cols - 0.5;
+          const gz = Math.floor(i / cols) / (n / cols) - 0.5;
+          const elevation =
+            Math.sin(gx * 9.2 + gz * 3.1) * 0.06 +
+            Math.cos(gx * 4.5 - gz * 6.8) * 0.04;
+          const persp = 1 / (1.55 + gz * 0.85);
+          const f2x = 0.5 + gx * 1.55 * persp;
+          const f2y = 0.40 + (gz * 0.42 + elevation) * persp * 1.4;
+          const l2 = Math.min(1, 0.14 + Math.abs(elevation) * 7.2 + (0.5 - gz) * 0.24);
+
+          // --- F3: #drops — Sculpted topographic / fabric macro texture anchored left ---
+          const fx = (r1 - 0.5) * 0.62;
+          const fy = (r2 - 0.5) * 0.86;
+          const ridge =
+            Math.sin(fx * 18 + Math.cos(fy * 10) * 1.8) * 0.5 +
+            Math.cos(fy * 24 - fx * 9) * 0.5;
+          const f3x = 0.27 + fx + ridge * 0.018;
+          const f3y = 0.52 + fy + ridge * 0.025;
+          const l3 = Math.max(0.06, Math.min(1, 0.12 + Math.pow(Math.max(0, ridge * 0.5 + 0.5), 2.1) * 0.88));
+
+          // --- F4: #join — Calm wide orbital halo / sparse perimeter starfield ---
+          const ang4 = r1 * Math.PI * 2;
+          const rad4 = 0.34 + Math.pow(r2, 0.55) * 0.32;
+          const f4x = 0.5 + Math.cos(ang4) * rad4 * (aspect > 1 ? 1.05 : 0.88);
+          const f4y = 0.5 + Math.sin(ang4) * rad4 * (aspect > 1 ? 0.92 : 1.05);
+          const l4 = 0.12 + Math.pow(r3, 2.2) * 0.72;
+
+          const startX = f0x * W;
+          const startY = f0y * H;
+
+          list.push({
+            x: startX,
+            y: startY,
+            vx: 0,
+            vy: 0,
+            f: [
+              { x: f0x, y: f0y, l: l0 },
+              { x: f1x, y: f1y, l: l1 },
+              { x: f2x, y: f2y, l: l2 },
+              { x: f3x, y: f3y, l: l3 },
+              { x: f4x, y: f4y, l: l4 }
+            ],
+            phase: r3 * Math.PI * 2,
+            curl: (u - 0.5) * 2
+          });
+        }
+        return list;
+      }
+
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.round(W * dpr));
+        canvas.height = Math.max(1, Math.round(H * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const nextCount = getTargetCount();
+        count = nextCount;
+        measureStops();
+        particles = buildParticles(count);
+
+        if (REDUCED_MOTION) {
+          drawStatic(computeProgress());
+        }
+      }
+
+      // 5 quantized luminance buckets for ultra-fast batched rendering
+      const BUCKETS = 5;
+      const bucketAlphas = [0.16, 0.30, 0.48, 0.72, 0.96];
+      const bucketSizes = [1.0, 1.25, 1.55, 1.9, 2.35];
+
+      function renderFromState(prog, timeSec, usePhysics) {
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, W, H);
+
+        const i0 = Math.min(4, Math.max(0, Math.floor(prog)));
+        const i1 = Math.min(4, i0 + 1);
+        const frac = prog - i0;
+        const arc = Math.sin(frac * Math.PI);
+
+        const repelR = W < 640 ? 78 : 118;
+        const repelR2 = repelR * repelR;
+        const springK = 0.068;
+        const damp = 0.82;
+
+        // Pre-group particle coordinates into 5 luminance buckets
+        const bx = Array.from({ length: BUCKETS }, () => []);
+        const by = Array.from({ length: BUCKETS }, () => []);
+
+        const breathX = Math.sin(timeSec * 0.22) * 8;
+        const breathY = Math.cos(timeSec * 0.17) * 6;
+        const isSignal = Math.abs(prog - 1) < 0.45 && glitchActive;
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          const a = p.f[i0];
+          const b = p.f[i1];
+
+          // Smooth curved morphing between formations
+          let tx = (a.x + (b.x - a.x) * frac) * W;
+          let ty = (a.y + (b.y - a.y) * frac) * H;
+          if (arc > 0.001) {
+            const swirl = arc * 26 * p.curl;
+            tx += Math.sin(p.phase + prog * 1.4) * swirl;
+            ty += Math.cos(p.phase + prog * 1.4) * swirl * 0.65;
+          }
+
+          if (usePhysics) {
+            tx += breathX + Math.sin(timeSec * 0.55 + p.phase) * 2.2;
+            ty += breathY + Math.cos(timeSec * 0.48 + p.phase) * 2.2;
+            if (isSignal) {
+              tx += Math.sin(timeSec * 36 + p.y * 0.12) * 9;
+            }
+
+            if (pointer.active) {
+              const dx = p.x - pointer.x;
+              const dy = p.y - pointer.y;
+              const d2 = dx * dx + dy * dy;
+              if (d2 > 1 && d2 < repelR2) {
+                const d = Math.sqrt(d2);
+                const push = (1 - d / repelR) * 2.4;
+                p.vx += (dx / d) * push;
+                p.vy += (dy / d) * push;
+              }
+            }
+
+            p.vx += (tx - p.x) * springK;
+            p.vy += (ty - p.y) * springK;
+            p.vx *= damp;
+            p.vy *= damp;
+            p.x += p.vx;
+            p.y += p.vy;
+          } else {
+            p.x = tx;
+            p.y = ty;
+          }
+
+          const lum = a.l + (b.l - a.l) * frac;
+          const bIdx = Math.min(BUCKETS - 1, Math.max(0, Math.floor(lum * BUCKETS)));
+          bx[bIdx].push(p.x);
+          by[bIdx].push(p.y);
+        }
+
+        // Batched draw: 5 draw calls total per frame
+        for (let b = 0; b < BUCKETS; b++) {
+          const xs = bx[b];
+          const ys = by[b];
+          if (!xs.length) continue;
+          const sz = bucketSizes[b];
+          const half = sz * 0.5;
+          ctx.fillStyle = `rgba(255,255,255,${bucketAlphas[b]})`;
+          if (b < 3) {
+            ctx.beginPath();
+            for (let k = 0; k < xs.length; k++) {
+              ctx.rect(xs[k] - half, ys[k] - half, sz, sz);
+            }
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            const r = sz * 0.5;
+            for (let k = 0; k < xs.length; k++) {
+              ctx.moveTo(xs[k] + r, ys[k]);
+              ctx.arc(xs[k], ys[k], r, 0, Math.PI * 2);
+            }
+            ctx.fill();
+          }
+        }
+      }
+
+      function drawStatic(prog) {
+        renderFromState(prog, 0, false);
+      }
+
+      // Load optional custom high-contrast image
+      function initImageThenStart() {
+        resize();
+
+        if (PARTICLE_IMAGE_URL && PARTICLE_IMAGE_URL.trim()) {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            const pts = sampleImageToPoints(img, count);
+            if (pts && pts.length) {
+              sampledHeroPts = pts;
+              particles = buildParticles(count);
+              if (REDUCED_MOTION) drawStatic(computeProgress());
+            }
+          };
+          img.onerror = () => { /* Procedural fallback already active */ };
+          img.src = PARTICLE_IMAGE_URL.trim();
+        }
+
+        if (REDUCED_MOTION) {
+          drawStatic(computeProgress());
+          window.addEventListener('scroll', () => drawStatic(computeProgress()), { passive: true });
+          return;
+        }
+
+        let smoothProg = computeProgress();
+        function frame(now) {
+          const targetProg = computeProgress();
+          smoothProg += (targetProg - smoothProg) * 0.085;
+          renderFromState(smoothProg, now * 0.001, true);
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      }
+
+      window.addEventListener('resize', resize);
+      window.addEventListener('pointermove', (e) => {
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.active = true;
+      }, { passive: true });
+      window.addEventListener('pointerleave', () => {
+        pointer.active = false;
       });
-    }, { threshold: 0.14 });
-    document.querySelectorAll('.reveal-3d').forEach(el => revealObs.observe(el));
+      window.addEventListener('pointerup', () => {
+        pointer.active = false;
+      });
+      window.addEventListener('load', measureStops);
 
+      initImageThenStart();
+    })();
+
+    // ============================================================
+    // 2. MINIMAL MENU OVERLAY, SCROLL HUD & SCENE OBSERVER
+    // ============================================================
+    const menuBtn = document.getElementById('menu-toggle');
+    const menuOverlay = document.getElementById('menu-overlay');
+    const menuLinks = Array.from(document.querySelectorAll('.menu-nav-link'));
+    const topBar = document.getElementById('top-progress-bar');
     const hudScene = document.getElementById('hud-scene');
-    const navLinks = document.querySelectorAll('.nav-link');
+    const hudPct = document.getElementById('hud-pct');
+    const menuScene = document.getElementById('menu-scene');
+    const menuDepth = document.getElementById('menu-depth');
+
+    function setMenuOpen(open) {
+      menuOverlay.classList.toggle('is-open', open);
+      menuOverlay.setAttribute('aria-hidden', String(!open));
+      menuBtn.setAttribute('aria-expanded', String(open));
+      menuBtn.textContent = open ? 'CLOSE' : 'MENU';
+      document.body.style.overflow = open ? 'hidden' : '';
+    }
+
+    menuBtn.addEventListener('click', () => {
+      setMenuOpen(!menuOverlay.classList.contains('is-open'));
+    });
+
+    menuOverlay.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => setMenuOpen(false));
+    });
+
+    function updateScrollHud() {
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      const pctStr = String(Math.round(ratio * 100)).padStart(2, '0') + '%';
+      const zStr = `Z:${String(Math.round(ratio * 960)).padStart(3, '0')}`;
+      topBar.style.width = `${ratio * 100}%`;
+      hudPct.textContent = pctStr;
+      menuDepth.textContent = `${zStr} // ${pctStr}`;
+    }
+    window.addEventListener('scroll', updateScrollHud, { passive: true });
+    window.addEventListener('resize', updateScrollHud);
+    updateScrollHud();
+
+    // Soft editorial reveals
+    if (REDUCED_MOTION) {
+      document.querySelectorAll('.reveal').forEach((el) => el.classList.add('in-view'));
+    } else {
+      const revealObs = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in-view');
+            revealObs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.14 });
+      document.querySelectorAll('.reveal').forEach((el) => revealObs.observe(el));
+    }
+
+    // Scene indicator
     const sceneObs = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
+      entries.forEach((entry) => {
         if (entry.isIntersecting) {
-          hudScene.textContent = entry.target.dataset.scene;
+          const sceneName = entry.target.dataset.scene;
+          hudScene.textContent = sceneName;
+          menuScene.textContent = sceneName;
           const id = entry.target.id;
-          navLinks.forEach(link => {
-            const active = link.getAttribute('href') === `#${id}`;
-            link.classList.toggle('bg-white/10', active);
-            link.classList.toggle('text-white', active);
-            link.classList.toggle('text-zinc-400', !active);
+          menuLinks.forEach((link) => {
+            link.classList.toggle('is-active', link.getAttribute('href') === `#${id}`);
           });
         }
       });
-    }, { threshold: 0.45 });
-    document.querySelectorAll('section[data-scene]').forEach(sec => sceneObs.observe(sec));
+    }, { threshold: 0.42 });
+    document.querySelectorAll('section[data-scene]').forEach((sec) => sceneObs.observe(sec));
 
     // ============================================================
-    // 4. SIMULATED LIVESTREAM OSCILLOSCOPE & GLITCH
+    // 3. SIMULATED LIVESTREAM OSCILLOSCOPE & GLITCH (#signal)
     // ============================================================
     const oscCanvas = document.getElementById('osc-canvas');
     const oCtx = oscCanvas.getContext('2d');
-    let glitchActive = false;
+    const glitchBtn = document.getElementById('glitch-trigger');
+    const signalViewport = document.getElementById('signal-viewport');
     let oscPhase = 0;
 
     function resizeOsc() {
-      const rect = oscCanvas.parentElement.getBoundingClientRect();
-      oscCanvas.width = rect.width || 640;
-      oscCanvas.height = rect.height || 360;
+      const rect = signalViewport.getBoundingClientRect();
+      oscCanvas.width = Math.max(1, Math.round(rect.width || 640));
+      oscCanvas.height = Math.max(1, Math.round(rect.height || 360));
     }
-    setTimeout(resizeOsc, 100);
+    resizeOsc();
+    window.addEventListener('resize', resizeOsc);
 
-    function drawOsc() {
+    function drawOscFrame() {
       const w = oscCanvas.width;
       const h = oscCanvas.height;
-      oCtx.fillStyle = 'rgba(4,4,6,0.32)';
-      oCtx.fillRect(0, 0, w, h);
+      oCtx.clearRect(0, 0, w, h);
 
-      // Subtle grid lines
-      oCtx.strokeStyle = 'rgba(255,255,255,0.04)';
+      // Hairline center rule
+      oCtx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
       oCtx.lineWidth = 1;
-      for (let x = 0; x < w; x += 48) { oCtx.beginPath(); oCtx.moveTo(x,0); oCtx.lineTo(x,h); oCtx.stroke(); }
-
-      // Main neon waveform
       oCtx.beginPath();
-      oCtx.lineWidth = glitchActive ? 3 : 2;
-      oCtx.strokeStyle = glitchActive ? '#ff0055' : '#00f2ff';
+      oCtx.moveTo(0, h / 2);
+      oCtx.lineTo(w, h / 2);
+      oCtx.stroke();
+
+      // Primary monochrome waveform (flips to subtle red on glitch)
+      oCtx.beginPath();
+      oCtx.lineWidth = glitchActive ? 2 : 1.25;
+      oCtx.strokeStyle = glitchActive ? '#E0313F' : '#FFFFFF';
       for (let x = 0; x < w; x += 4) {
         const amp = glitchActive ? 54 : 26;
         const y = h / 2 +
@@ -693,49 +1883,84 @@
       }
       oCtx.stroke();
 
-      oscPhase += glitchActive ? 0.1 : 0.04;
-      requestAnimationFrame(drawOsc);
+      // Whisper-thin harmonic echo trace
+      oCtx.beginPath();
+      oCtx.lineWidth = 0.85;
+      oCtx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+      for (let x = 0; x < w; x += 6) {
+        const amp = glitchActive ? 32 : 14;
+        const y = h / 2 + Math.cos(x * 0.03 - oscPhase * 1.7) * amp;
+        if (x === 0) oCtx.moveTo(x, y);
+        else oCtx.lineTo(x, y);
+      }
+      oCtx.stroke();
     }
-    drawOsc();
 
-    const glitchBtn = document.getElementById('glitch-trigger');
-    const signalViewport = document.getElementById('signal-viewport');
+    function drawOscLoop() {
+      drawOscFrame();
+      oscPhase += glitchActive ? 0.1 : 0.04;
+      requestAnimationFrame(drawOscLoop);
+    }
+
+    if (REDUCED_MOTION) {
+      drawOscFrame();
+    } else {
+      drawOscLoop();
+    }
+
     glitchBtn.addEventListener('click', () => {
       glitchActive = !glitchActive;
       signalViewport.classList.toggle('signal-glitch', glitchActive);
+      glitchBtn.classList.toggle('is-on', glitchActive);
       glitchBtn.textContent = glitchActive ? 'Trigger Glitch: ON' : 'Trigger Glitch: OFF';
-      glitchBtn.classList.toggle('bg-neonRed', glitchActive);
-      glitchBtn.classList.toggle('text-white', glitchActive);
+      if (REDUCED_MOTION) drawOscFrame();
     });
 
     // Live viewer count, REC timestamp & bitrate
-    let viewers = 1384, recSec = 862;
+    let viewers = 1384;
+    let recSec = 862;
     setInterval(() => {
       recSec++;
       const m = Math.floor(recSec / 60) % 60;
       const s = recSec % 60;
-      document.getElementById('rec-timer').textContent = `00:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}:${String(Math.floor(Math.random()*59)).padStart(2,'0')}`;
+      document.getElementById('rec-timer').textContent =
+        `00:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}:${String(Math.floor(Math.random() * 59)).padStart(2, '0')}`;
       viewers = Math.max(920, viewers + Math.floor(Math.random() * 19) - 9);
       document.getElementById('viewer-count').textContent = viewers.toLocaleString();
       document.getElementById('bitrate-readout').textContent = `${4900 + Math.floor(Math.random() * 580)} KBPS`;
     }, 1000);
 
     // ============================================================
-    // 5. LIGHTBOX MODAL
+    // 4. LIGHTBOX MODAL (#archive)
     // ============================================================
     const lb = document.getElementById('lightbox');
+    const lbClose = document.getElementById('lb-close');
+
     function openLightbox(title, desc, img) {
       document.getElementById('lb-title').textContent = title;
       document.getElementById('lb-desc').textContent = desc;
       document.getElementById('lb-img').src = img;
-      lb.classList.remove('hidden');
-      lb.classList.add('flex');
+      lb.classList.add('is-open');
+      lb.setAttribute('aria-hidden', 'false');
+      lbClose.focus();
     }
+
     function closeLightbox() {
-      lb.classList.add('hidden');
-      lb.classList.remove('flex');
+      lb.classList.remove('is-open');
+      lb.setAttribute('aria-hidden', 'true');
     }
-    lb.addEventListener('click', (e) => { if (e.target === lb) closeLightbox(); });
+
+    lbClose.addEventListener('click', closeLightbox);
+    lb.addEventListener('click', (e) => {
+      if (e.target === lb) closeLightbox();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (lb.classList.contains('is-open')) closeLightbox();
+        if (menuOverlay.classList.contains('is-open')) setMenuOpen(false);
+      }
+    });
   </script>
 </body>
 </html>
