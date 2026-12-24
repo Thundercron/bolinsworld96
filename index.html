@@ -1,79 +1,741 @@
 <!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>Random Planet Facts</title>
-    <meta
-      name="description"
-      content="Get a random fact about a planet in our solar system."
-    />
-    <meta name="author" content="The IPFS Docs team." />
-    <style>
-      body {
-        margin: 15px auto;
-        max-width: 650px;
-        line-height: 1.2;
-        font-family: sans-serif;
-        font-size: 2em;
-        color: #fff;
-        background: #444;
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BOLINSWORLD96 // 3D Scroll Experience</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#040406',
+            surface: '#0a0a0f',
+            borderDark: '#1e1e28',
+            neonRed: '#ff0055',
+            neonCyan: '#00f2ff',
+            neonPurple: '#9d00ff',
+          }
+        }
       }
-    </style>
-  </head>
-  <body onload="main()">
-    <h1>Random Planet Facts</h1>
-    <p id="output_p"></p>
-    <script>
-      function main() {
-        const facts = [
-          'Mars is home to the tallest mountain in our solar system.',
-          'Only 18 out of 40 missions to Mars have been successful.',
-          'Pieces of Mars have fallen to Earth.',
-          'One year on Mars is 687 Earth days.',
-          'The temperature on Mars ranges from -153 to 20 °C.',
-          'One year on Mercury is about 88 Earth days.',
-          'The surface temperature of Mercury ranges from -173 to 427°C.',
-          'Mercury was first discovered in 14th century by Assyrian astronomers.',
-          'Your weight on Mercury would be 38% of your weight on Earth.',
-          'A day on the surface of Mercury lasts 176 Earth days.',
-          'The surface temperature of Venus is about 462 °C.',
-          'It takes Venus 225 days to orbit the sun.',
-          'Venus was first discovered by 17th century Babylonian astronomers.',
-          'Venus is nearly as big as the Earth with a diameter of 12,104 km.',
-          "The Earth's rotation is gradually slowing.",
-          'There is only one natural satellite of the planet Earth, the moon.',
-          'Earth is the only planet in our solar system not named after a god.',
-          'The Earth is the densest planet in the solar system.',
-          'A year on Jupiter lasts around 4333 earth days.',
-          'The surface temperature of Jupiter is around -108°C.',
-          'Jupiter was first discovered by 7th or 8th century Babylonian astronomers.',
-          'Jupiter has 4 rings.',
-          'A day on Jupiter lasts 9 hours and 55 minutes.',
-          'Saturn was first discovered by 8th century Assyrians.',
-          'Saturn takes 10756 days to orbit the Sun.',
-          'Saturn can be seen with the naked eye.',
-          'Saturn is the flattest planet.',
-          'Saturn is made mostly of hydrogen.',
-          'Four spacecraft have visited Saturn.',
-          'Uranus was discovered by William Herschel in 1781.',
-          'A year on Uranus takes 30687 earth days.',
-          'Uranus turns on its axis once every 17 hours, 14 minutes.',
-          'With minimum atmospheric temperature of -224°C Uranus is nearly coldest planet in the solar system.',
-          'Only one spacecraft has flown by Uranus, the Voyager 2.',
-          'Neptune was discovered in 1846 by Urbain Le Verrier and Johann Galle.',
-          'Neptune has 14 moons.',
-          'The average temperature of Neptune is about -201 °C.',
-          'There is a 1:20 million scale model of the solar system in Sweden.',
-          'The gap between the Earth and our moon is bigger than the diameters of all the planets combined.',
-          "The first accurate calculation of the speed of light was using Jupiter's moons",
-          "Jupiter's magnetic field is believed to be a result of rapidly spinning metallic hydrogen at the core, and is ~10x stronger than the Earth's.",
-          'Venus spins backwards.',
-          'Uranus spins sideways, relative to the ecliptic plane of the solar system.',
-          'It is easier to reach Pluto or escape the solar system from Earth than being able to <i>land</i> on the Sun.'
-        ]
-        document.querySelector('#output_p').innerHTML =
-          facts[Math.floor(Math.random() * facts.length)]
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      background-color: #040406;
+      color: #f4f4f5;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: #040406; }
+    ::-webkit-scrollbar-thumb { background: #272732; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #00f2ff; }
+
+    /* Fixed 3D WebGL Background */
+    #webgl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Subtle CRT Scanline Vignette */
+    .scanline-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255,255,255,0) 0px,
+          rgba(255,255,255,0) 2px,
+          rgba(0,0,0,0.22) 3px,
+          rgba(0,0,0,0.22) 4px
+        ),
+        radial-gradient(circle at center, transparent 45%, rgba(4,4,6,0.78) 100%);
+    }
+
+    /* RGB Split Kinetic Display Title */
+    .hero-title {
+      position: relative;
+      display: inline-block;
+      text-shadow: -3px 0 rgba(255,0,85,0.65), 3px 0 rgba(0,242,255,0.65);
+      animation: titleChroma 5.5s infinite steps(1, end);
+    }
+    @keyframes titleChroma {
+      0%, 88%, 100% { text-shadow: -2px 0 rgba(255,0,85,0.45), 2px 0 rgba(0,242,255,0.45); transform: translate(0); }
+      90% { text-shadow: -6px 0 rgba(255,0,85,0.9), 6px 0 rgba(0,242,255,0.9); transform: translate(-2px, 1px); }
+      93% { text-shadow: 5px 0 rgba(157,0,255,0.9), -5px 0 rgba(0,242,255,0.85); transform: translate(2px, -1px); }
+      96% { text-shadow: -3px 2px rgba(0,242,255,0.7), 3px -2px rgba(255,0,85,0.7); transform: translate(0); }
+    }
+
+    /* Frosted Matte-Black Glass Cards */
+    .glass-card {
+      background: linear-gradient(145deg, rgba(14,14,20,0.76), rgba(8,8,12,0.88));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 25px 60px rgba(0,0,0,0.65);
+    }
+
+    /* 3D Perspective Scroll Reveal */
+    .reveal-3d {
+      opacity: 0;
+      transform: perspective(1100px) translateY(55px) rotateX(14deg) scale(0.96);
+      transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform, opacity;
+    }
+    .reveal-3d.in-view {
+      opacity: 1;
+      transform: perspective(1100px) translateY(0) rotateX(0deg) scale(1);
+    }
+
+    /* Holographic Shimmer Badge */
+    .holo-badge {
+      position: relative;
+      overflow: hidden;
+    }
+    .holo-badge::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 20%, rgba(0,242,255,0.35) 45%, rgba(157,0,255,0.35) 55%, rgba(255,0,85,0.35) 65%, transparent 85%);
+      transform: translateX(-130%);
+      animation: holoSweep 3.4s ease-in-out infinite;
+    }
+    @keyframes holoSweep {
+      0% { transform: translateX(-130%); }
+      50%, 100% { transform: translateX(130%); }
+    }
+
+    /* Glitch Distortion on Signal Preview */
+    .signal-glitch {
+      animation: vhsGlitch 0.22s infinite steps(2, end);
+    }
+    @keyframes vhsGlitch {
+      0% { transform: translateX(0) skewX(0deg); filter: hue-rotate(0deg) contrast(1.1); }
+      25% { transform: translateX(-6px) skewX(-2deg); filter: hue-rotate(45deg) contrast(1.45) saturate(1.8); }
+      50% { transform: translateX(6px) skewX(1.8deg); filter: hue-rotate(-40deg) contrast(1.3); }
+      75% { transform: translateX(-3px) skewX(-1deg); filter: saturate(2.2); }
+      100% { transform: translateX(0); filter: hue-rotate(0deg); }
+    }
+
+    /* Animated Scroll Reticle */
+    @keyframes reticleDrop {
+      0% { transform: translateY(0); opacity: 1; }
+      70% { transform: translateY(10px); opacity: 0.3; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    .reticle-dot { animation: reticleDrop 1.8s ease-in-out infinite; }
+  </style>
+</head>
+<body class="bg-obsidian text-zinc-100 selection:bg-neonRed selection:text-white">
+
+  <!-- FIXED 3D WEBGL SCENE -->
+  <canvas id="webgl-canvas"></canvas>
+  <div class="scanline-vignette"></div>
+
+  <!-- ============================================================ -->
+  <!-- FIXED SCROLL-LINKED PROGRESS HUD                             -->
+  <!-- ============================================================ -->
+  <header class="fixed top-0 left-0 right-0 z-40">
+    <!-- Top Hairline Scroll Progress Bar -->
+    <div class="w-full h-[2px] bg-white/10">
+      <div id="top-progress-bar" class="h-full bg-gradient-to-r from-neonRed via-neonPurple to-neonCyan w-0"></div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Wordmark + REC Indicator -->
+      <a href="#intro" class="flex items-center gap-2.5 group">
+        <span class="w-2.5 h-2.5 rounded-full bg-neonRed shadow-[0_0_12px_#ff0055] animate-pulse"></span>
+        <span class="font-mono text-sm sm:text-base font-black tracking-[0.18em] text-white group-hover:text-neonCyan transition-colors">
+          bolinsworld96
+        </span>
+      </a>
+
+      <!-- Anchor Navigation Menu -->
+      <nav class="hidden md:flex items-center gap-1 glass-card rounded-full px-2 py-1">
+        <a href="#intro" class="nav-link px-3 py-1.5 rounded-full font-mono text-[11px] uppercase tracking-wider text-white bg-white/10 transition-all">Intro</a>
+        <a href="#signal" class="nav-link px-3 py-1.5 rounded-full font-mono text-[11px] uppercase tracking-wider text-zinc-400 hover:text-white transition-all">Signal</a>
+        <a href="#archive" class="nav-link px-3 py-1.5 rounded-full font-mono text-[11px] uppercase tracking-wider text-zinc-400 hover:text-white transition-all">Archive</a>
+        <a href="#drops" class="nav-link px-3 py-1.5 rounded-full font-mono text-[11px] uppercase tracking-wider text-zinc-400 hover:text-white transition-all">Drops</a>
+        <a href="#join" class="nav-link px-3 py-1.5 rounded-full font-mono text-[11px] uppercase tracking-wider text-zinc-400 hover:text-white transition-all">Join</a>
+      </nav>
+
+      <!-- Live Depth & Scene Coordinate Readout -->
+      <div class="flex items-center gap-2 font-mono text-[11px] bg-black/60 backdrop-blur border border-white/10 rounded-full px-3 py-1.5">
+        <span id="hud-scene" class="text-neonCyan font-bold hidden sm:inline">SCENE 01</span>
+        <span class="text-zinc-600 hidden sm:inline">//</span>
+        <span id="hud-pct" class="text-white font-bold w-9 text-right">00%</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Right-Side Vertical Coordinate Rail (Desktop) -->
+  <aside class="hidden lg:flex fixed right-6 top-1/2 -translate-y-1/2 z-30 flex-col items-center gap-3 pointer-events-none">
+    <span class="font-mono text-[9px] tracking-[0.25em] text-zinc-500 -rotate-90 mb-5">DEPTH</span>
+    <div class="w-[2px] h-32 bg-white/10 rounded-full relative overflow-hidden">
+      <div id="rail-progress" class="absolute top-0 left-0 right-0 bg-gradient-to-b from-neonCyan via-neonPurple to-neonRed h-0"></div>
+    </div>
+    <span id="rail-coord" class="font-mono text-[9px] text-neonCyan mt-1">Z:000</span>
+  </aside>
+
+  <!-- ============================================================ -->
+  <!-- CONTINUOUS VERTICAL LANDING PAGE                             -->
+  <!-- ============================================================ -->
+  <main class="relative z-10 w-full">
+
+    <!-- SECTION 01: HERO (100vh) -->
+    <section id="intro" data-scene="SCENE 01" class="min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 text-center relative pt-16">
+      <div class="max-w-5xl mx-auto space-y-6">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/60 border border-neonCyan/40 font-mono text-[11px] uppercase tracking-[0.25em] text-neonCyan">
+          <span class="w-1.5 h-1.5 rounded-full bg-neonCyan animate-ping"></span>
+          SCREENLIFE // UN-FICTION ARCHIVE
+        </div>
+
+        <h1 class="hero-title font-black text-4xl sm:text-6xl md:text-7xl lg:text-8xl tracking-[0.06em] text-white uppercase leading-none select-none">
+          BOLINSWORLD96
+        </h1>
+
+        <p class="font-mono text-xs sm:text-sm md:text-base tracking-[0.3em] text-zinc-300 uppercase">
+          I JUST WANNA BE <span class="text-neonRed font-bold">FAMOUS</span> / <span class="text-neonCyan font-bold">FREE</span>
+        </p>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-4">
+          <a href="#signal" class="px-6 py-3 rounded-xl bg-white text-black hover:bg-neonCyan font-mono text-xs font-bold uppercase tracking-widest transition-all shadow-[0_0_25px_rgba(0,242,255,0.28)] active:scale-95">
+            Enter Signal
+          </a>
+          <a href="#archive" class="px-6 py-3 rounded-xl glass-card text-white hover:border-neonRed font-mono text-xs font-bold uppercase tracking-widest transition-all active:scale-95">
+            View Archive
+          </a>
+        </div>
+      </div>
+
+      <!-- Animated Scroll-Down Reticle -->
+      <a href="#signal" class="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-zinc-400 hover:text-neonCyan transition-colors">
+        <span class="font-mono text-[10px] tracking-[0.3em] uppercase">Scroll to Dive</span>
+        <div class="w-5 h-8 rounded-full border border-white/30 flex justify-center pt-1.5">
+          <div class="w-1 h-2 rounded-full bg-neonCyan reticle-dot"></div>
+        </div>
+      </a>
+    </section>
+
+    <!-- SECTION 02: THE SIGNAL (Screenlife / Live Broadcast) -->
+    <section id="signal" data-scene="SCENE 02" class="min-h-screen flex items-center py-24 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <!-- Left Copy -->
+        <div class="lg:col-span-4 space-y-4 reveal-3d">
+          <p class="font-mono text-xs uppercase tracking-[0.25em] text-neonRed">02 // Live Broadcast</p>
+          <h2 class="text-3xl sm:text-4xl font-black tracking-tight text-white">The Signal</h2>
+          <p class="text-sm text-zinc-400 leading-relaxed">
+            Simulated screenlife transmission inspired by <em>Spree (2020)</em>. Real-time audio oscilloscope, fluctuating viewer telemetry, and manual VHS tracking distortion.
+          </p>
+          <button id="glitch-trigger" class="px-5 py-2.5 rounded-xl border border-neonRed/70 bg-neonRed/15 text-neonRed hover:bg-neonRed hover:text-white font-mono text-xs font-bold uppercase tracking-wider transition-all active:scale-95">
+            Trigger Glitch: OFF
+          </button>
+        </div>
+
+        <!-- Right 3D-Tilted Simulated Livestream Viewport -->
+        <div class="lg:col-span-8 reveal-3d" style="transition-delay: 0.12s;">
+          <div id="signal-viewport" class="glass-card rounded-2xl overflow-hidden relative aspect-video border border-white/15 transform lg:-rotate-1 lg:hover:rotate-0 transition-transform duration-500">
+            <canvas id="osc-canvas" class="absolute inset-0 w-full h-full"></canvas>
+
+            <!-- Top Overlay HUD -->
+            <div class="absolute top-4 left-4 right-4 flex items-center justify-between z-10 pointer-events-none">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded bg-neonRed text-white font-mono text-[10px] font-bold tracking-widest flex items-center gap-1.5 shadow-[0_0_14px_rgba(255,0,85,0.7)]">
+                  <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                  LIVE
+                </span>
+                <span class="px-2.5 py-1 rounded bg-black/75 border border-white/15 font-mono text-[10px] text-zinc-200">
+                  VIEWERS: <b id="viewer-count" class="text-neonCyan">1,384</b>
+                </span>
+              </div>
+              <span class="px-2.5 py-1 rounded bg-black/75 border border-white/15 font-mono text-[10px] text-neonRed font-bold">
+                ● REC <span id="rec-timer">00:14:22:08</span>
+              </span>
+            </div>
+
+            <!-- Center Broadcast Quote -->
+            <div class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10 pointer-events-none">
+              <span class="font-mono text-[10px] tracking-[0.28em] text-neonCyan uppercase mb-1">CAM_01 // ACTIVE FEED</span>
+              <p class="text-base sm:text-xl md:text-2xl font-black text-white max-w-md leading-snug drop-shadow-lg">
+                "What we're doing here is important. We're creating a brand."
+              </p>
+            </div>
+
+            <!-- Bottom Telemetry Bar -->
+            <div class="absolute bottom-3 left-4 right-4 flex items-center justify-between font-mono text-[10px] text-zinc-400 z-10 pointer-events-none">
+              <span>CH_01 // 142.8 MHz</span>
+              <span id="bitrate-readout" class="text-neonCyan">5120 KBPS</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 03: EDITS & MEDIA ARCHIVE -->
+    <section id="archive" data-scene="SCENE 03" class="min-h-screen flex flex-col justify-center py-24 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-6xl mx-auto w-full space-y-10">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 reveal-3d">
+          <div>
+            <p class="font-mono text-xs uppercase tracking-[0.25em] text-neonCyan mb-1">03 // Visual Logs</p>
+            <h2 class="text-3xl sm:text-4xl font-black tracking-tight text-white">Edits &amp; Media Archive</h2>
+          </div>
+          <p class="font-mono text-xs text-zinc-400">CLICK ANY FRAME TO INSPECT</p>
+        </div>
+
+        <!-- Staggered Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <button onclick="openLightbox('EDIT_01 // $wagger I Bleed', 'Hyperpop strobe lyric edit inspired by Slayyyter with RGB channel splits.', 'https://placehold.co/800x500/0a0a0f/ff0055?text=LYRIC+EDIT+01')" class="reveal-3d glass-card group text-left rounded-2xl overflow-hidden hover:border-neonRed/60 transition-all">
+            <div class="aspect-video overflow-hidden bg-black">
+              <img src="https://placehold.co/800x500/0a0a0f/ff0055?text=LYRIC+EDIT+01" alt="Lyric Edit 01" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 opacity-85" />
+            </div>
+            <div class="p-4">
+              <span class="font-mono text-[10px] text-neonRed uppercase tracking-widest">Hyperpop Edit</span>
+              <h3 class="text-sm font-bold text-white mt-1">$wagger I Bleed — Cut 01</h3>
+            </div>
+          </button>
+
+          <button onclick="openLightbox('CAM_04 // Night Street RGB', 'Direct flash monochrome portrait paired with neon street reflections.', 'https://placehold.co/800x500/0a0a0f/00f2ff?text=NIGHT+RGB+04')" class="reveal-3d lg:translate-y-8 glass-card group text-left rounded-2xl overflow-hidden hover:border-neonCyan/60 transition-all" style="transition-delay:0.1s;">
+            <div class="aspect-video overflow-hidden bg-black">
+              <img src="https://placehold.co/800x500/0a0a0f/00f2ff?text=NIGHT+RGB+04" alt="Night RGB Shoot" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 opacity-85" />
+            </div>
+            <div class="p-4">
+              <span class="font-mono text-[10px] text-neonCyan uppercase tracking-widest">Photography</span>
+              <h3 class="text-sm font-bold text-white mt-1">Night Street RGB Study</h3>
+            </div>
+          </button>
+
+          <button onclick="openLightbox('STREAM_00 // Pilot Frame', 'Screenlife desktop framing test with animated HUD telemetry overlays.', 'https://placehold.co/800x500/0a0a0f/9d00ff?text=SCREENLIFE+00')" class="reveal-3d glass-card group text-left rounded-2xl overflow-hidden hover:border-neonPurple/60 transition-all" style="transition-delay:0.2s;">
+            <div class="aspect-video overflow-hidden bg-black">
+              <img src="https://placehold.co/800x500/0a0a0f/9d00ff?text=SCREENLIFE+00" alt="Screenlife Pilot" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 opacity-85" />
+            </div>
+            <div class="p-4">
+              <span class="font-mono text-[10px] text-neonPurple uppercase tracking-widest">Screenlife</span>
+              <h3 class="text-sm font-bold text-white mt-1">Broadcast Pilot Frame</h3>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 04: PROTOTYPE ARCHIVE (Streetwear Drops) -->
+    <section id="drops" data-scene="SCENE 04" class="min-h-screen flex flex-col justify-center py-24 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-6xl mx-auto w-full space-y-10">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 reveal-3d">
+          <div>
+            <p class="font-mono text-xs uppercase tracking-[0.25em] text-neonPurple mb-1">04 // Matte-Black Streetwear</p>
+            <h2 class="text-3xl sm:text-4xl font-black tracking-tight text-white">Prototype Archive</h2>
+          </div>
+          <span class="holo-badge px-3 py-1.5 rounded-full border border-neonCyan/50 bg-black/70 font-mono text-[10px] uppercase tracking-widest text-neonCyan">
+            Season 00 // Pre-Drop
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- Item 01 -->
+          <div class="reveal-3d glass-card rounded-2xl overflow-hidden group">
+            <div class="relative aspect-square bg-black overflow-hidden">
+              <img src="https://placehold.co/600x600/0a0a0f/9d00ff?text=01+HOODIE" alt="450GSM Heavyweight Hoodie" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+              <span class="holo-badge absolute top-3 left-3 px-2.5 py-1 rounded bg-black/80 border border-neonPurple/60 font-mono text-[10px] text-neonPurple uppercase">
+                Prototype // Coming Soon
+              </span>
+            </div>
+            <div class="p-5 space-y-1">
+              <h3 class="text-base font-bold text-white">01 // 450GSM Heavyweight Hoodie</h3>
+              <p class="text-xs text-zinc-400">Matte-black drop-shoulder fleece with reflective broadcast care label.</p>
+            </div>
+          </div>
+
+          <!-- Item 02 -->
+          <div class="reveal-3d glass-card rounded-2xl overflow-hidden group" style="transition-delay:0.1s;">
+            <div class="relative aspect-square bg-black overflow-hidden">
+              <img src="https://placehold.co/600x600/0a0a0f/00f2ff?text=02+HTV+TEE" alt="Reflective HTV Tee" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+              <span class="holo-badge absolute top-3 left-3 px-2.5 py-1 rounded bg-black/80 border border-neonCyan/60 font-mono text-[10px] text-neonCyan uppercase">
+                Prototype // Coming Soon
+              </span>
+            </div>
+            <div class="p-5 space-y-1">
+              <h3 class="text-base font-bold text-white">02 // Reflective HTV Tee</h3>
+              <p class="text-xs text-zinc-400">Boxy 260gsm jersey tee with flash-reactive chest coordinate print.</p>
+            </div>
+          </div>
+
+          <!-- Item 03 -->
+          <div class="reveal-3d glass-card rounded-2xl overflow-hidden group" style="transition-delay:0.2s;">
+            <div class="relative aspect-square bg-black overflow-hidden">
+              <img src="https://placehold.co/600x600/0a0a0f/ff0055?text=03+SHELL" alt="Night Ripstop Shell" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+              <span class="holo-badge absolute top-3 left-3 px-2.5 py-1 rounded bg-black/80 border border-neonRed/60 font-mono text-[10px] text-neonRed uppercase">
+                Prototype // Coming Soon
+              </span>
+            </div>
+            <div class="p-5 space-y-1">
+              <h3 class="text-base font-bold text-white">03 // Night Ripstop Shell</h3>
+              <p class="text-xs text-zinc-400">Weather-sealed technical jacket with concealed zip stash pockets.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 05: LORE & PATREON -->
+    <section id="join" data-scene="SCENE 05" class="min-h-screen flex items-center py-24 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-4xl mx-auto w-full reveal-3d">
+        <div class="glass-card rounded-3xl p-8 sm:p-12 text-center space-y-6 border border-white/10">
+          <div class="flex flex-wrap items-center justify-center gap-2 font-mono text-[10px] uppercase tracking-widest">
+            <span class="px-2.5 py-1 rounded-full bg-neonCyan/10 border border-neonCyan/40 text-neonCyan">Medical Physics B.Sc.</span>
+            <span class="px-2.5 py-1 rounded-full bg-neonPurple/10 border border-neonPurple/40 text-neonPurple">IJWBF</span>
+            <span class="px-2.5 py-1 rounded-full bg-neonRed/10 border border-neonRed/40 text-neonRed">#bolinsworld96</span>
+          </div>
+
+          <h2 class="text-3xl sm:text-5xl font-black tracking-tight text-white">Behind the Signal</h2>
+
+          <p class="text-sm sm:text-base text-zinc-300 leading-relaxed max-w-2xl mx-auto">
+            <strong>bolinsworld96</strong> is a personal unfiction and creative media lab blending screenlife storytelling inspired by <em>Spree (2020)</em>, hyperpop lyric edits, and matte-black streetwear prototypes. No real violence or illegalities occur—everything here is staged performance art.
+          </p>
+
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <a href="https://patreon.com" target="_blank" rel="noopener noreferrer" class="px-7 py-3.5 rounded-xl bg-neonPurple hover:bg-white hover:text-black text-white font-mono text-xs font-bold uppercase tracking-widest transition-all shadow-[0_0_25px_rgba(157,0,255,0.4)] active:scale-95">
+              Support on Patreon
+            </a>
+            <a href="https://instagram.com/bolinsworld96" target="_blank" rel="noopener noreferrer" class="px-5 py-3.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-white font-mono text-xs uppercase tracking-widest transition-all">
+              Instagram
+            </a>
+            <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer" class="px-5 py-3.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-white font-mono text-xs uppercase tracking-widest transition-all">
+              TikTok
+            </a>
+          </div>
+        </div>
+
+        <footer class="text-center font-mono text-[10px] tracking-[0.2em] text-zinc-500 uppercase mt-12">
+          © 2026 BOLINSWORLD96 // ALL RIGHTS RESERVED
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <!-- LIGHTBOX MODAL -->
+  <div id="lightbox" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-4">
+    <div class="glass-card rounded-2xl max-w-2xl w-full overflow-hidden border border-neonCyan/50">
+      <div class="relative aspect-video bg-black">
+        <img id="lb-img" src="" alt="Preview" class="w-full h-full object-cover" />
+        <button onclick="closeLightbox()" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/80 border border-white/20 text-white hover:bg-neonRed transition-colors">✕</button>
+      </div>
+      <div class="p-5 space-y-1">
+        <h3 id="lb-title" class="text-lg font-bold text-white"></h3>
+        <p id="lb-desc" class="text-sm text-zinc-400"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // 1. THREE.JS 3D SCROLL-DRIVEN SCENE
+    // ============================================================
+    const canvas = document.getElementById('webgl-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x040406, 0.045);
+
+    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 120);
+    camera.position.set(0, 1.2, 9.5);
+
+    // Lighting
+    const ambient = new THREE.AmbientLight(0xffffff, 0.35);
+    scene.add(ambient);
+    const lightRed = new THREE.PointLight(0xff0055, 2.2, 30);
+    lightRed.position.set(-6, 3, 5);
+    scene.add(lightRed);
+    const lightCyan = new THREE.PointLight(0x00f2ff, 2.2, 30);
+    lightCyan.position.set(6, -2, 6);
+    scene.add(lightCyan);
+    const lightPurple = new THREE.PointLight(0x9d00ff, 1.8, 30);
+    lightPurple.position.set(0, 6, -4);
+    scene.add(lightPurple);
+
+    // Central Sculpture Group
+    const coreGroup = new THREE.Group();
+    scene.add(coreGroup);
+
+    // Matte-Black Solid Icosahedron Core
+    const icoGeo = new THREE.IcosahedronGeometry(1.75, 1);
+    const icoMat = new THREE.MeshStandardMaterial({
+      color: 0x0b0b10,
+      roughness: 0.35,
+      metalness: 0.85,
+      flatShading: true
+    });
+    const icoMesh = new THREE.Mesh(icoGeo, icoMat);
+    coreGroup.add(icoMesh);
+
+    // Neon Cyan Wireframe Shell
+    const wireMat = new THREE.MeshBasicMaterial({
+      color: 0x00f2ff,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.42
+    });
+    const wireMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(1.88, 1), wireMat);
+    coreGroup.add(wireMesh);
+
+    // Orbiting Neon RGB Torus Rings
+    const ring1 = new THREE.Mesh(
+      new THREE.TorusGeometry(2.85, 0.025, 12, 100),
+      new THREE.MeshBasicMaterial({ color: 0xff0055, transparent: true, opacity: 0.85 })
+    );
+    ring1.rotation.x = Math.PI / 2.6;
+    coreGroup.add(ring1);
+
+    const ring2 = new THREE.Mesh(
+      new THREE.TorusGeometry(3.45, 0.02, 12, 100),
+      new THREE.MeshBasicMaterial({ color: 0x00f2ff, transparent: true, opacity: 0.75 })
+    );
+    ring2.rotation.y = Math.PI / 3;
+    ring2.rotation.x = Math.PI / 4;
+    coreGroup.add(ring2);
+
+    const ring3 = new THREE.Mesh(
+      new THREE.TorusGeometry(4.1, 0.015, 12, 100),
+      new THREE.MeshBasicMaterial({ color: 0x9d00ff, transparent: true, opacity: 0.65 })
+    );
+    ring3.rotation.x = -Math.PI / 3;
+    coreGroup.add(ring3);
+
+    // Perspective Wireframe Grid Floor
+    const gridFloor = new THREE.GridHelper(60, 48, 0x00f2ff, 0x1a1a28);
+    gridFloor.position.y = -3.8;
+    gridFloor.material.transparent = true;
+    gridFloor.material.opacity = 0.45;
+    scene.add(gridFloor);
+
+    // Floating Data Particles
+    const particleCount = 650;
+    const pPositions = new Float32Array(particleCount * 3);
+    for (let i = 0; i < particleCount * 3; i += 3) {
+      pPositions[i] = (Math.random() - 0.5) * 28;
+      pPositions[i + 1] = (Math.random() - 0.5) * 22;
+      pPositions[i + 2] = (Math.random() - 0.5) * 28;
+    }
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+    const pMat = new THREE.PointsMaterial({
+      color: 0x00f2ff,
+      size: 0.055,
+      transparent: true,
+      opacity: 0.65
+    });
+    const particles = new THREE.Points(pGeo, pMat);
+    scene.add(particles);
+
+    // ============================================================
+    // 2. SMOOTH LERP SCROLL + MOUSE PARALLAX
+    // ============================================================
+    let targetScroll = 0;
+    let currentScroll = 0;
+    let mouseX = 0, mouseY = 0;
+    let targetMouseX = 0, targetMouseY = 0;
+
+    function updateScrollTarget() {
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      targetScroll = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+    }
+    window.addEventListener('scroll', updateScrollTarget, { passive: true });
+    updateScrollTarget();
+
+    window.addEventListener('mousemove', (e) => {
+      targetMouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+      targetMouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+    }, { passive: true });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      resizeOsc();
+    });
+
+    const topBar = document.getElementById('top-progress-bar');
+    const railBar = document.getElementById('rail-progress');
+    const hudPct = document.getElementById('hud-pct');
+    const railCoord = document.getElementById('rail-coord');
+
+    // Main Animation Loop
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // Lerp smoothing
+      currentScroll += (targetScroll - currentScroll) * 0.065;
+      mouseX += (targetMouseX - mouseX) * 0.05;
+      mouseY += (targetMouseY - mouseY) * 0.05;
+
+      // Rotate & Morph Core based on scroll progress
+      coreGroup.rotation.y = t * 0.22 + currentScroll * Math.PI * 3.2;
+      coreGroup.rotation.x = t * 0.14 + currentScroll * Math.PI * 1.4;
+      const scaleVal = 1 + Math.sin(currentScroll * Math.PI) * 0.42;
+      coreGroup.scale.setScalar(scaleVal);
+
+      // Orbit rings independently
+      ring1.rotation.z = t * 0.45 + currentScroll * 2;
+      ring2.rotation.z = -t * 0.35 - currentScroll * 3;
+      ring3.rotation.y = t * 0.28 + currentScroll * 2.5;
+
+      // Subtle camera zoom & angle shift on scroll + mouse parallax
+      camera.position.z = 9.8 - Math.sin(currentScroll * Math.PI) * 2.8;
+      camera.position.y = 1.1 - currentScroll * 1.6 + mouseY * -0.55;
+      camera.position.x = Math.sin(currentScroll * Math.PI * 2) * 1.6 + mouseX * 0.7;
+      camera.lookAt(0, 0, 0);
+
+      // Scroll-moving perspective grid floor & particles
+      gridFloor.position.z = (currentScroll * 12 + t * 0.6) % 2.5;
+      particles.rotation.y = t * 0.03 + currentScroll * 0.9;
+
+      // Update HUD progress UI
+      const pct = Math.round(currentScroll * 100);
+      const pctStr = String(pct).padStart(2, '0') + '%';
+      topBar.style.width = `${currentScroll * 100}%`;
+      railBar.style.height = `${currentScroll * 100}%`;
+      hudPct.textContent = pctStr;
+      railCoord.textContent = `Z:${String(Math.round(currentScroll * 960)).padStart(3, '0')}`;
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('load', animate);
+
+    // ============================================================
+    // 3. INTERSECTION OBSERVER: 3D REVEALS & SCENE LABEL
+    // ============================================================
+    const revealObs = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) entry.target.classList.add('in-view');
+      });
+    }, { threshold: 0.14 });
+    document.querySelectorAll('.reveal-3d').forEach(el => revealObs.observe(el));
+
+    const hudScene = document.getElementById('hud-scene');
+    const navLinks = document.querySelectorAll('.nav-link');
+    const sceneObs = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          hudScene.textContent = entry.target.dataset.scene;
+          const id = entry.target.id;
+          navLinks.forEach(link => {
+            const active = link.getAttribute('href') === `#${id}`;
+            link.classList.toggle('bg-white/10', active);
+            link.classList.toggle('text-white', active);
+            link.classList.toggle('text-zinc-400', !active);
+          });
+        }
+      });
+    }, { threshold: 0.45 });
+    document.querySelectorAll('section[data-scene]').forEach(sec => sceneObs.observe(sec));
+
+    // ============================================================
+    // 4. SIMULATED LIVESTREAM OSCILLOSCOPE & GLITCH
+    // ============================================================
+    const oscCanvas = document.getElementById('osc-canvas');
+    const oCtx = oscCanvas.getContext('2d');
+    let glitchActive = false;
+    let oscPhase = 0;
+
+    function resizeOsc() {
+      const rect = oscCanvas.parentElement.getBoundingClientRect();
+      oscCanvas.width = rect.width || 640;
+      oscCanvas.height = rect.height || 360;
+    }
+    setTimeout(resizeOsc, 100);
+
+    function drawOsc() {
+      const w = oscCanvas.width;
+      const h = oscCanvas.height;
+      oCtx.fillStyle = 'rgba(4,4,6,0.32)';
+      oCtx.fillRect(0, 0, w, h);
+
+      // Subtle grid lines
+      oCtx.strokeStyle = 'rgba(255,255,255,0.04)';
+      oCtx.lineWidth = 1;
+      for (let x = 0; x < w; x += 48) { oCtx.beginPath(); oCtx.moveTo(x,0); oCtx.lineTo(x,h); oCtx.stroke(); }
+
+      // Main neon waveform
+      oCtx.beginPath();
+      oCtx.lineWidth = glitchActive ? 3 : 2;
+      oCtx.strokeStyle = glitchActive ? '#ff0055' : '#00f2ff';
+      for (let x = 0; x < w; x += 4) {
+        const amp = glitchActive ? 54 : 26;
+        const y = h / 2 +
+          Math.sin(x * 0.024 + oscPhase * 2.1) * amp +
+          Math.cos(x * 0.055 - oscPhase * 3.0) * (glitchActive ? 28 : 10);
+        if (x === 0) oCtx.moveTo(x, y);
+        else oCtx.lineTo(x, y);
       }
-    </script>
-  </body>
+      oCtx.stroke();
+
+      oscPhase += glitchActive ? 0.1 : 0.04;
+      requestAnimationFrame(drawOsc);
+    }
+    drawOsc();
+
+    const glitchBtn = document.getElementById('glitch-trigger');
+    const signalViewport = document.getElementById('signal-viewport');
+    glitchBtn.addEventListener('click', () => {
+      glitchActive = !glitchActive;
+      signalViewport.classList.toggle('signal-glitch', glitchActive);
+      glitchBtn.textContent = glitchActive ? 'Trigger Glitch: ON' : 'Trigger Glitch: OFF';
+      glitchBtn.classList.toggle('bg-neonRed', glitchActive);
+      glitchBtn.classList.toggle('text-white', glitchActive);
+    });
+
+    // Live viewer count, REC timestamp & bitrate
+    let viewers = 1384, recSec = 862;
+    setInterval(() => {
+      recSec++;
+      const m = Math.floor(recSec / 60) % 60;
+      const s = recSec % 60;
+      document.getElementById('rec-timer').textContent = `00:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}:${String(Math.floor(Math.random()*59)).padStart(2,'0')}`;
+      viewers = Math.max(920, viewers + Math.floor(Math.random() * 19) - 9);
+      document.getElementById('viewer-count').textContent = viewers.toLocaleString();
+      document.getElementById('bitrate-readout').textContent = `${4900 + Math.floor(Math.random() * 580)} KBPS`;
+    }, 1000);
+
+    // ============================================================
+    // 5. LIGHTBOX MODAL
+    // ============================================================
+    const lb = document.getElementById('lightbox');
+    function openLightbox(title, desc, img) {
+      document.getElementById('lb-title').textContent = title;
+      document.getElementById('lb-desc').textContent = desc;
+      document.getElementById('lb-img').src = img;
+      lb.classList.remove('hidden');
+      lb.classList.add('flex');
+    }
+    function closeLightbox() {
+      lb.classList.add('hidden');
+      lb.classList.remove('flex');
+    }
+    lb.addEventListener('click', (e) => { if (e.target === lb) closeLightbox(); });
+  </script>
+</body>
 </html>
